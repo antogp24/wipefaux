@@ -1,0 +1,5 @@
+src/globals.o: src/globals.c src/globals.h \
+ third_party/psyq-iwyu/include/sys/types.h \
+ third_party/psyq-iwyu/include/libgte.h \
+ third_party/psyq-iwyu/include/types.h \
+ third_party/psyq-iwyu/include/libgpu.h

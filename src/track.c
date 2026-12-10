@@ -1,0 +1,189 @@
+#include "track.h"
+#include "inline_n.h"
+#include "globals.h"
+#include "utils.h"
+#include "linear_algebra.h"
+
+#include <libgte.h>
+#include <stdlib.h>
+
+void track_load_vertices(Track *track, char *trv_filename)
+{
+	u_long file_byte_count;
+	u_char *file_bytes = (u_char*)read_entire_file(trv_filename, &file_byte_count);
+	if (!file_bytes) {
+		return;
+	}
+	u_long byte_index = 0;
+
+	track->num_vertices = file_byte_count / sizeof(VECTOR);
+	track->vertices = (VECTOR*)malloc3(track->num_vertices * sizeof(VECTOR));
+
+	for (u_long vertex_index = 0; vertex_index < track->num_vertices; vertex_index++) {
+		track->vertices[vertex_index] = read_lvector_be(file_bytes, &byte_index);
+	}
+
+	free3(file_bytes);
+}
+
+void track_load_faces(Track *track, char *trf_filename)
+{
+	u_long file_byte_count;
+	u_char *file_bytes = (u_char*)read_entire_file(trf_filename, &file_byte_count);
+	if (!file_bytes) {
+		return;
+	}
+	u_long byte_index = 0;
+
+	track->num_faces = file_byte_count / sizeof(Track_Face_in_TRF);
+	track->faces = (Track_Face*)malloc3(track->num_faces * sizeof(Track_Face));
+
+	for (u_long face_index = 0; face_index < track->num_faces; face_index++) {
+		Track_Face *face = &track->faces[face_index];
+		for (u_long index = 0; index < ARRAY_COUNT(face->indices); index++) {
+			face->indices[index] = read_short_be(file_bytes, &byte_index);
+		}
+		face->normal = read_svector_be_skip_pad(file_bytes, &byte_index);
+		face->texture = read_char(file_bytes, &byte_index);
+		face->flags = read_char(file_bytes, &byte_index);
+		face->color = read_color(file_bytes, &byte_index);
+	}
+
+	free3(file_bytes);
+}
+
+void track_load_sections(Track *track, char *trs_filename)
+{
+	u_long file_byte_count;
+	u_char *file_bytes = (u_char*)read_entire_file(trs_filename, &file_byte_count);
+	if (!file_bytes) {
+		return;
+	}
+	u_long byte_index = 0;
+
+	track->num_sections = file_byte_count / TRACK_SECTION_SIZE_IN_BYTES;
+	track->sections = (Track_Section*)malloc3(track->num_sections * sizeof(Track_Section));
+
+	for (u_long section_index = 0; section_index < track->num_sections; section_index++) {
+		Track_Section *section = &track->sections[section_index];
+		byte_index += 4; // Skipping information about junction index.
+		section->prev = track->sections + read_long_be(file_bytes, &byte_index);
+		section->next = track->sections + read_long_be(file_bytes, &byte_index);
+		section->center = read_lvector_be_skip_pad(file_bytes, &byte_index);
+		byte_index += 118; // Skipping idk.
+		section->face_start = read_short_be(file_bytes, &byte_index);
+		section->face_count = read_short_be(file_bytes, &byte_index);
+		byte_index += 4; // Skipping idk.
+		section->flags = read_short_be(file_bytes, &byte_index);
+		section->id = read_short_be(file_bytes, &byte_index);
+		section->id = section_index;
+		byte_index += 2; // Skipping idk.
+	}
+
+	free3(file_bytes);
+}
+
+static void track_render_section(const Track *track, const Track_Section *section, Camera *camera)
+{
+	VECTOR position = {};
+	VECTOR scale = { .vx = ONE, .vy = ONE, .vz = ONE };
+	SVECTOR rotation = {};
+
+	MATRIX world_matrix;
+	RotMatrix(&rotation, &world_matrix);
+	TransMatrix(&world_matrix, &position);
+	ScaleMatrix(&world_matrix, &scale);
+
+	MATRIX view_matrix;
+	CompMatrixLV(&camera->rotation_matrix, &world_matrix, &view_matrix);
+
+	SetRotMatrix(&view_matrix);
+	SetTransMatrix(&view_matrix);
+
+	for (u_long face_index = 0; face_index < section->face_count; face_index++) {
+		Track_Face *face = &track->faces[section->face_start + face_index];
+
+		SVECTOR vertices[4];
+		vertices[0] = svector_from_vector(vector_subtract(track->vertices[face->indices[1]], camera->position));
+		vertices[1] = svector_from_vector(vector_subtract(track->vertices[face->indices[0]], camera->position));
+		vertices[2] = svector_from_vector(vector_subtract(track->vertices[face->indices[2]], camera->position));
+		vertices[3] = svector_from_vector(vector_subtract(track->vertices[face->indices[3]], camera->position));
+
+		POLY_F4 *poly = (POLY_F4*)g_next_primitive_ptr;
+		gte_ldv0(&vertices[0]);
+		gte_ldv1(&vertices[1]);
+		gte_ldv2(&vertices[2]);
+		gte_rtpt();
+		gte_nclip();
+		short nclip;
+		gte_stopz(&nclip);
+		if (nclip < 0) {
+			return;
+		}
+		gte_stsxy0(&poly->x0);
+		gte_ldv0(&vertices[3]);
+		gte_rtps();
+		gte_stsxy3(&poly->x1, &poly->x2, &poly->x3);
+		gte_avsz4();
+		long otz;
+		gte_stotz(&otz);
+		if (otz > 0 && otz < ORDERING_TABLE_LENGTH) {
+			SetPolyF4(poly);
+			CVECTOR face_color = { .r = 255/2, .g = 255/2, .b = 255/2 };
+			if (face->flags & TRACK_FACE_FLAG_SPEED_UP) {
+				face_color = (CVECTOR){ .r = 255 };
+			}
+			poly_set_rgb_0(poly, face_color);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly);
+			g_next_primitive_ptr += sizeof(*poly);
+
+			// v0---v1
+			// |     |
+			// |     |
+			// v2---v3
+			LINE_F2 *wireframe_lines[4];
+			CVECTOR wireframe_color = { .r = 255, .g = 255, .b = 0 };
+
+			wireframe_lines[0] = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(wireframe_lines[0]);
+			setXY2(wireframe_lines[0], poly->x0, poly->y0, poly->x1, poly->y1);
+			poly_set_rgb_0(wireframe_lines[0], wireframe_color);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[0]);
+			g_next_primitive_ptr += sizeof(**wireframe_lines);
+
+			wireframe_lines[1] = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(wireframe_lines[1]);
+			setXY2(wireframe_lines[1], poly->x1, poly->y1, poly->x3, poly->y3);
+			poly_set_rgb_0(wireframe_lines[1], wireframe_color);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[1]);
+			g_next_primitive_ptr += sizeof(**wireframe_lines);
+
+			wireframe_lines[2] = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(wireframe_lines[2]);
+			setXY2(wireframe_lines[2], poly->x3, poly->y3, poly->x2, poly->y2);
+			poly_set_rgb_0(wireframe_lines[2], wireframe_color);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[2]);
+			g_next_primitive_ptr += sizeof(**wireframe_lines);
+
+			wireframe_lines[3] = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(wireframe_lines[3]);
+			setXY2(wireframe_lines[3], poly->x2, poly->y2, poly->x0, poly->y0);
+			poly_set_rgb_0(wireframe_lines[3], wireframe_color);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[3]);
+			g_next_primitive_ptr += sizeof(**wireframe_lines);
+		}
+	}
+}
+
+void track_render(const Track *track, Camera *camera)
+{
+	Track_Section *section = track->sections;
+	do {
+		VECTOR diff = vector_subtract(section->center, camera->position);
+		long distance = vector_length(vector_clamp_16_bit(diff));
+		if (distance <= 1350000) {
+			track_render_section(track, section, camera);
+		}
+		section = section->next;
+	} while (section != track->sections);
+}

@@ -1,0 +1,15 @@
+// Project tasks configuration. See https://zed.dev/docs/tasks for documentation.
+[
+  {
+    "label": "build",
+    "command": "build.bat",
+    "reveal": "no_focus",
+    "shell": { "program": "cmd" },
+  },
+  {
+    "label": "emulator",
+    "command": "emulator.bat",
+    "reveal": "no_focus",
+    "shell": { "program": "cmd" },
+  },
+]

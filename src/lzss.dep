@@ -1,0 +1,1 @@
+src/lzss.o: src/lzss.c src/lzss.h
