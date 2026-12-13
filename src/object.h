@@ -34,7 +34,7 @@ struct Object {
 
 void object_render(Object *restrict object, Camera *restrict camera);
 
-typedef struct {
+typedef struct Object_List {
 	Object *first;
 	Object *last;
 } Object_List;

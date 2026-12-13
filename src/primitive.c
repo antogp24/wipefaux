@@ -6,7 +6,7 @@
 #include <libgte.h>
 #include <stdlib.h>
 
-void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Texture_Array textures, u_char *restrict file_bytes, u_long *restrict byte_index)
+void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, Texture_Array textures, u_char *restrict file_bytes, u_long *restrict byte_index)
 {
 	primitive->kind = read_short_be(file_bytes, byte_index);
 	primitive->flags = read_short_be(file_bytes, byte_index);
@@ -37,7 +37,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 		}
 		data->pad1 = read_short_be(file_bytes, byte_index);
 		data->color = read_color(file_bytes, byte_index);
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -71,7 +71,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 		}
 		data->pad1 = read_short_be(file_bytes, byte_index);
 		data->color = read_color(file_bytes, byte_index);
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -110,7 +110,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 		for (u_long i = 0; i < ARRAY_COUNT(data->colors); i++) {
 			data->colors[i] = read_color(file_bytes, byte_index);
 		}
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -148,7 +148,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 		for (u_long i = 0; i < ARRAY_COUNT(data->colors); i++) {
 			data->colors[i] = read_color(file_bytes, byte_index);
 		}
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -200,7 +200,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 			data->uvs[i].v = read_char(file_bytes, byte_index);
 		}
 		data->color = read_color(file_bytes, byte_index);
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -236,7 +236,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 			data->uvs[i].v = read_char(file_bytes, byte_index);
 		}
 		data->color = read_color(file_bytes, byte_index);
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -279,7 +279,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 		for (u_long i = 0; i < ARRAY_COUNT(data->colors); i++) {
 			data->colors[i] = read_color(file_bytes, byte_index);
 		}
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];
@@ -323,7 +323,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, struct Te
 		for (u_long i = 0; i < ARRAY_COUNT(data->colors); i++) {
 			data->colors[i] = read_color(file_bytes, byte_index);
 		}
-		const Texture *texture = texture_array_get(textures, data->texture_index);
+		const Texture *texture = slice_get_ptr(textures, data->texture_index);
 		data->tpage = texture->tpage;
 		data->clut = texture->clut;
 		const UV_i16 uv_offset = texture->uvs[0];

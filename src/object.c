@@ -44,7 +44,7 @@ void object_list_make_circular(Object_List *list)
 
 Object_List object_list_load_from_files(const char *restrict cmp_filename, const char *restrict prm_filename)
 {
-	Texture_Array textures = load_all_textures_from_cmp_file(cmp_filename);
+	Texture_Array textures = load_all_textures_from_cmp_file(cmp_filename, NULL);
 
 	u_long file_byte_count;
 	u_char *file_bytes = (u_char*)read_entire_file(prm_filename, &file_byte_count);
@@ -113,7 +113,7 @@ Object_List object_list_load_from_files(const char *restrict cmp_filename, const
 		object->scale = (VECTOR){ ONE, ONE, ONE };
 
 		s_object_count++;
-		printf("Loaded object #%d: \"%s\"\n", s_object_count, object->name);
+		printf("[INFO]: Loaded object #%d: \"%s\"\n", s_object_count, object->name);
 
 		if (byte_index < file_byte_count) {
 			Object *it = object;

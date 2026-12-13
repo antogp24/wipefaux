@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "primitive.h"
+#include "texture.h"
 #include "camera.h"
 
 typedef enum {
@@ -18,7 +19,7 @@ typedef enum {
 
 STATIC_ASSERT(sizeof(Track_Face_Flags) == sizeof(char), track_face_flags_has_expected_size);
 
-typedef struct {
+typedef struct Track_Face_in_TRF {
 	short indices[4];
 	short normal_x, normal_y, normal_z;
 	char texture;
@@ -26,7 +27,7 @@ typedef struct {
 	CVECTOR color;
 } Track_Face_in_TRF;
 
-typedef struct {
+typedef struct Track_Face {
 	short indices[4];
 	Track_Face_Flags flags;
 	SVECTOR normal;
@@ -51,7 +52,8 @@ struct Track_Section {
 
 #define TRACK_SECTION_SIZE_IN_BYTES 156
 
-typedef struct {
+typedef struct Track {
+	Texture_Array textures;
 	long num_vertices;
 	VECTOR *vertices;
 	long num_faces;
@@ -60,9 +62,15 @@ typedef struct {
 	Track_Section *sections;
 } Track;
 
-void track_load_vertices(Track *track, char *trv_filename);
-void track_load_faces(Track *track, char *trf_filename);
-void track_load_sections(Track *track, char *trs_filename);
+typedef struct Track_Tile {
+	u_short index;
+} Track_Tile;
+
+void track_load_from_dir(Track *track, const char *path);
+bool track_load_textures(Track *track, const char *cmp_filename, const char *ttf_filename);
+bool track_load_vertices(Track *track, const char *trv_filename);
+bool track_load_faces(Track *track, const char *trf_filename);
+bool track_load_sections(Track *track, const char *trs_filename);
 void track_render(const Track *track, Camera *camera);
 
 #endif // _TRACK_H

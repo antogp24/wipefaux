@@ -1,22 +1,26 @@
 #include "texture.h"
+#include "common.h"
+#include "display.h"
+#include "primitive.h"
+#include "track.h"
 #include "utils.h"
 #include "lzss.h"
-#include <libgpu.h>
-#include <stdlib.h>
 
-Texture_Array load_all_textures_from_cmp_file(const char *file_name)
+#include <libgpu.h>
+#include <malloc.h>
+
+Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const char *file_name_ttf)
 {
 	u_long file_byte_count;
-	u_char *file_bytes = (u_char*)read_entire_file(file_name, &file_byte_count);
+	u_char *file_bytes = (u_char*)read_entire_file(file_name_cmp, &file_byte_count);
 	if (!file_bytes) {
 		return (Texture_Array){};
 	}
 	u_long byte_index = 0;
 
-	const u_long texture_count = (u_long)read_long_le(file_bytes, &byte_index);
+	u_long texture_count = (u_long)read_long_le(file_bytes, &byte_index);
 
 	u_long *tims_offsets = malloc3(texture_count * sizeof(*tims_offsets));
-	Texture *textures = malloc3(texture_count * sizeof(*textures));
 
 	u_long tims_total_memory_size = 0;
 	for (u_long i = 0; i < texture_count; i++) {
@@ -30,17 +34,45 @@ Texture_Array load_all_textures_from_cmp_file(const char *file_name)
 	lzss_decompress_data(&file_bytes[byte_index], tims_base_address);
 	free3(file_bytes); // Now the file isn't needed anymore.
 
-	for (u_long i = 0; i < texture_count; i++) {
-		textures[i] = texture_upload_to_vram(tims_base_address + tims_offsets[i]);
+	Texture *textures = NULL;
+
+	if (!file_name_ttf) {
+		textures = malloc3(texture_count * sizeof(*textures));
+    	for (u_long i = 0; i < texture_count; i++) {
+    		textures[i] = texture_upload_to_vram(tims_base_address + tims_offsets[i]);
+    	}
+	} else {
+    	u_long file_byte_count;
+		u_char *file_bytes = (u_char*)read_entire_file(file_name_ttf, &file_byte_count);
+		if (!file_bytes) {
+			return (Texture_Array){};
+		}
+		u_long byte_index = 0;
+
+		u_long num_tiles = file_byte_count / 42; // TODO: Replace this with sizeof(Track_Tile_in_TTF)
+		Track_Tile *tiles = malloc3(num_tiles * sizeof(*tiles));
+
+		ASSERT(num_tiles <= texture_count);
+		texture_count = num_tiles;
+		textures = malloc3(texture_count * sizeof(*textures));
+
+		for (u_long tile_index = 0; tile_index < num_tiles; tile_index++) {
+		    Track_Tile *tile = &tiles[tile_index];
+			byte_index += 16 * sizeof(tile->index); // Skip the high resolution tile indices
+			byte_index += 4  * sizeof(tile->index); // Skip the mid  resolution tile indices
+			tile->index = read_short_be(file_bytes, &byte_index);
+
+			textures[tile_index] = texture_upload_to_vram(tims_base_address + tims_offsets[tile->index]);
+		}
+
+		free3(tiles);
+		free3(file_bytes);
 	}
 
 	free3(tims_offsets);
 	free3(tims_base_address);
 
-	Texture_Array result = {
-		.count = texture_count,
-		.items = textures, // This lives on for the whole game, so it doesn't need to be released.
-	};
+	Texture_Array result = { .items = textures, .count = texture_count };
 	return result;
 }
 
@@ -54,6 +86,43 @@ Texture texture_upload_to_vram(void *opaque_tim4_or_tim8)
 	case COLOR_MODE_CLUT_4_BIT: {
 		Tim_Clut_4 *tim = (Tim_Clut_4*)tim_header;
 		texture.kind = TEXTURE_KIND_CLUT_4_BIT;
+
+		if (!tim->texture_rect.x && !tim->texture_rect.y) {
+			// This happens when the texture is paired with a TTF (Track Tile Format) file.
+			static u_short s_texture_x = SCREEN_W;
+			static u_short s_texture_y = 0;
+			const u_short max_texture_w = 8;
+			const u_short max_texture_h = 32;
+
+			ASSERT(tim->texture_rect.w <= max_texture_w);
+			ASSERT(tim->texture_rect.h <= max_texture_h);
+			tim->texture_rect.x = s_texture_x;
+			tim->texture_rect.y = s_texture_y;
+
+			s_texture_y += max_texture_h;
+			if (s_texture_y >= VRAM_CENTER_Y) {
+				s_texture_y = 0;
+				s_texture_x += max_texture_w;
+			}
+
+			static u_short s_clut_x = SCREEN_W;
+			static u_short s_clut_y = VRAM_CENTER_Y;
+			const u_short max_clut_w = 16;
+			const u_short max_clut_h = 1;
+
+			ASSERT(tim->clut_rect.w <= max_clut_w);
+			ASSERT(tim->clut_rect.h <= max_clut_h);
+			tim->clut_rect.x = s_clut_x,
+			tim->clut_rect.y = s_clut_y,
+			tim->clut_rect.w = max_clut_w,
+			tim->clut_rect.h = max_clut_h,
+
+			s_clut_x += max_clut_w;
+			if (s_clut_x >= SCREEN_W + 4 * max_clut_w) {
+				s_clut_x = SCREEN_W;
+				s_clut_y += max_clut_h;
+			}
+		}
 		texture.texture_rect = tim->texture_rect;
 		texture.clut_rect = tim->clut_rect;
 

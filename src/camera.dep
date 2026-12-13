@@ -1,8 +1,0 @@
-src/camera.o: src/camera.c src/camera.h src/globals.h \
- third_party/psyq-iwyu/include/sys/types.h \
- third_party/psyq-iwyu/include/libgte.h \
- third_party/psyq-iwyu/include/types.h \
- third_party/psyq-iwyu/include/libgpu.h src/linear_algebra.h src/common.h \
- third_party/psyq-iwyu/include/stdio.h \
- third_party/psyq-iwyu/include/limits.h \
- third_party/psyq-iwyu/include/memory.h

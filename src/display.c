@@ -10,12 +10,12 @@ void display_init(CVECTOR clear_color)
 	ResetGraph(0);
 
 	// Set the display area of the first buffer
-	SetDefDispEnv(&s_screen.disp[0], 0, 0x0, SCREEN_RES_X, SCREEN_RES_Y);
-	SetDefDrawEnv(&s_screen.draw[0], 0, 240, SCREEN_RES_X, SCREEN_RES_Y);
+	SetDefDispEnv(&s_screen.disp[0], 0, 0x0, SCREEN_W, SCREEN_H);
+	SetDefDrawEnv(&s_screen.draw[0], 0, 240, SCREEN_W, SCREEN_H);
 
 	// Set the display area of the second buffer
-	SetDefDispEnv(&s_screen.disp[1], 0, 240, SCREEN_RES_X, SCREEN_RES_Y);
-	SetDefDrawEnv(&s_screen.draw[1], 0, 0x0, SCREEN_RES_X, SCREEN_RES_Y);
+	SetDefDispEnv(&s_screen.disp[1], 0, 240, SCREEN_W, SCREEN_H);
+	SetDefDrawEnv(&s_screen.draw[1], 0, 0x0, SCREEN_W, SCREEN_H);
 
 	// Set the back/drawing buffer
 	s_screen.draw[0].isbg = 1;

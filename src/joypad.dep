@@ -1,4 +1,0 @@
-src/joypad.o: src/joypad.c src/joypad.h \
- third_party/psyq-iwyu/include/sys/types.h \
- third_party/psyq-iwyu/include/libetc.h \
- third_party/psyq-iwyu/include/types.h

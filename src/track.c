@@ -5,38 +5,80 @@
 #include "linear_algebra.h"
 
 #include <libgte.h>
-#include <stdlib.h>
+#include <malloc.h>
+#include <string.h>
 
-void track_load_vertices(Track *track, char *trv_filename)
+void track_load_from_dir(Track *track, const char *path)
+{
+	char buffer0[32];
+	strncpy(buffer0, path, sizeof buffer0);
+	char buffer1[32];
+	strncpy(buffer1, path, sizeof buffer1);
+
+	u_long path_length = strlen(path);
+	bool ok;
+
+	strncpy(buffer0 + path_length, "\\LIBRARY.CMP;1", sizeof(buffer0) - path_length);
+	strncpy(buffer1 + path_length, "\\LIBRARY.TTF;1", sizeof(buffer1) - path_length);
+	ok = track_load_textures(track, buffer0, buffer1);
+	ASSERT(ok);
+
+	strncpy(buffer0 + path_length, "\\TRACK.TRV;1", sizeof(buffer0) - path_length);
+	ok = track_load_vertices(track, buffer0);
+	ASSERT(ok);
+
+	strncpy(buffer0 + path_length, "\\TRACK.TRF;1", sizeof(buffer0) - path_length);
+	ok = track_load_faces(track, buffer0);
+	ASSERT(ok);
+
+	strncpy(buffer0 + path_length, "\\TRACK.TRS;1", sizeof(buffer0) - path_length);
+	ok = track_load_sections(track, buffer0);
+	ASSERT(ok);
+}
+
+bool track_load_textures(Track *track, const char *cmp_filename, const char *ttf_filename)
+{
+	track->textures = load_all_textures_from_cmp_file(cmp_filename, ttf_filename);
+	return track->textures.items != NULL;
+}
+
+bool track_load_vertices(Track *track, const char *trv_filename)
 {
 	u_long file_byte_count;
 	u_char *file_bytes = (u_char*)read_entire_file(trv_filename, &file_byte_count);
 	if (!file_bytes) {
-		return;
+		return false;
 	}
 	u_long byte_index = 0;
 
 	track->num_vertices = file_byte_count / sizeof(VECTOR);
 	track->vertices = (VECTOR*)malloc3(track->num_vertices * sizeof(VECTOR));
+	if (!track->vertices) {
+		return false;
+	}
 
 	for (u_long vertex_index = 0; vertex_index < track->num_vertices; vertex_index++) {
 		track->vertices[vertex_index] = read_lvector_be(file_bytes, &byte_index);
 	}
 
 	free3(file_bytes);
+	return true;
 }
 
-void track_load_faces(Track *track, char *trf_filename)
+bool track_load_faces(Track *track, const char *trf_filename)
 {
 	u_long file_byte_count;
 	u_char *file_bytes = (u_char*)read_entire_file(trf_filename, &file_byte_count);
 	if (!file_bytes) {
-		return;
+		return false;
 	}
 	u_long byte_index = 0;
 
 	track->num_faces = file_byte_count / sizeof(Track_Face_in_TRF);
 	track->faces = (Track_Face*)malloc3(track->num_faces * sizeof(Track_Face));
+	if (!track->faces) {
+		return false;
+	}
 
 	for (u_long face_index = 0; face_index < track->num_faces; face_index++) {
 		Track_Face *face = &track->faces[face_index];
@@ -50,19 +92,23 @@ void track_load_faces(Track *track, char *trf_filename)
 	}
 
 	free3(file_bytes);
+	return true;
 }
 
-void track_load_sections(Track *track, char *trs_filename)
+bool track_load_sections(Track *track, const char *trs_filename)
 {
 	u_long file_byte_count;
 	u_char *file_bytes = (u_char*)read_entire_file(trs_filename, &file_byte_count);
 	if (!file_bytes) {
-		return;
+		return false;
 	}
 	u_long byte_index = 0;
 
 	track->num_sections = file_byte_count / TRACK_SECTION_SIZE_IN_BYTES;
 	track->sections = (Track_Section*)malloc3(track->num_sections * sizeof(Track_Section));
+	if (!track->sections) {
+		return false;
+	}
 
 	for (u_long section_index = 0; section_index < track->num_sections; section_index++) {
 		Track_Section *section = &track->sections[section_index];
@@ -81,6 +127,7 @@ void track_load_sections(Track *track, char *trs_filename)
 	}
 
 	free3(file_bytes);
+	return true;
 }
 
 static void track_render_section(const Track *track, const Track_Section *section, Camera *camera)

@@ -10,14 +10,14 @@ void *read_entire_file(const char *filename, u_long *bytes_read)
 {
 	CdlFILE filepos;
 	if (!CdSearchFile(&filepos, (char*)filename)) {
-		printf("%s file not found in the CD.\n", filename);
+		printf("[ERROR]: %s file not found in the CD.\n", filename);
 		return NULL;
 	}
-	printf("Found %s in the CD.\n", filename);
+	printf("[INFO]: Found %s in the CD.\n", filename);
 	const u_long sector_count = (filepos.size + 2047) / 2048;
 	void *buffer = malloc3(2048 * sector_count);
 	if (!buffer) {
-		printf("Error allocating %d sectors in %s\n", sector_count, filename);
+		printf("[ERROR]: Failed allocating %d sectors in %s\n", sector_count, filename);
 	}
 	CdControl(CdlSetloc, (u_char*)&filepos.pos, 0);      // set read target to the file
 	CdRead(sector_count, (u_long*)buffer, CdlModeSpeed); // start reading from the CD

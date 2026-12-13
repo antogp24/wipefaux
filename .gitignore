@@ -1,5 +1,9 @@
 *.elf
+*.o
+*.a
+*.dep
 *.map
 *.ps-exe
 *.ISO
 *.CUE
+compile_commands.json

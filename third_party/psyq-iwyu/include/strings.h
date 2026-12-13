@@ -1,6 +1,6 @@
 /*
  * File:strings.h
- * string functions pseudo definition header 
+ * string functions pseudo definition header
  */
 /*
  * $PSLibId: Run-time Library Release 4.7$
@@ -31,7 +31,7 @@ extern int   strcmp (/* char *, char * */);	/* To avoid conflicting */
 extern int   strncmp(const char *,const char *, int);
 extern char *strcpy (/* char *, char * */);	/* To avoid conflicting */
 extern char *strncpy(char *, const char *, int);
-extern unsigned int strlen (/* char * */);		/* To avoid conflicting */
+extern unsigned int strlen (const char *); // NOTE(anto): Had to modify this to fix compilation error.
 extern char *index  (const char *, char);
 extern char *rindex (const char *, char);
 
@@ -49,4 +49,3 @@ extern char *strstr (const char *, const char *);
 #define strdup(p)	( strcpy(malloc(strlen(p)+1),p); )
 
 #endif	/* _STRINGS_H */
-

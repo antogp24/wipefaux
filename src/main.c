@@ -1,9 +1,9 @@
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libetc.h>
 #include <libgpu.h>
 #include <libcd.h>
+#include <malloc.h>
 
 #include "inline_n.h"
 #include "globals.h"
@@ -11,10 +11,8 @@
 #include "joypad.h"
 #include "linear_algebra.h"
 #include "camera.h"
-#include "texture.h"
 #include "object.h"
 #include "track.h"
-#include "utils.h"
 
 extern char __heap_start, __sp;
 
@@ -37,13 +35,10 @@ void game_setup(void)
 	// rescue = object_list_load_from_files("\\RESCU.CMP;1", "\\RESCU.PRM;1");
 	// track02_scene = object_list_load_from_files("\\TRACK02\\SCENE.CMP;1", "\\TRACK02\\SCENE.PRM;1");
 
+	track_load_from_dir(&track, "\\TRACK02");
+
 	ship = ships.first;
 	setVector(&ship->position, 32599, -347, -45310);
-
-	track_load_vertices(&track, "\\TRACK02\\TRACK.TRV;1");
-	track_load_faces(&track,    "\\TRACK02\\TRACK.TRF;1");
-	track_load_sections(&track, "\\TRACK02\\TRACK.TRS;1");
-
 	setVector(&camera.position, ship->position.vx, ship->position.vy - 200, ship->position.vz - 1000);
 }
 

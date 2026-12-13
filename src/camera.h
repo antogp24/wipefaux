@@ -3,7 +3,7 @@
 
 #include "globals.h"
 
-typedef struct {
+typedef struct Camera {
   VECTOR position;
   SVECTOR rotation;
   MATRIX rotation_matrix;

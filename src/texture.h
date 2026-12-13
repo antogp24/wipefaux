@@ -34,7 +34,7 @@ static inline short make_tpage(Color_Mode color_mode, TPAGE_Translucency translu
 #define TextureVOffset(y) ((y) & 0x100)
 #define Tim_get_color_mode(tim) ((tim).flags & 0b111)
 
-typedef struct {
+typedef struct Texture {
 	short kind;
 	short tpage;
 	short clut;
@@ -43,7 +43,7 @@ typedef struct {
 	UV_i16 uvs[4];
 } Texture;
 
-typedef struct {
+typedef struct Tim_Clut_8 {
 	long id;
 	long flags;
 	long clut_bytes;
@@ -53,7 +53,7 @@ typedef struct {
 	Rect_i16 texture_rect;
 } Tim_Clut_8;
 
-typedef struct {
+typedef struct Tim_Clut_4 {
 	long id;
 	long flags;
 	long clut_bytes;
@@ -63,23 +63,14 @@ typedef struct {
 	Rect_i16 texture_rect;
 } Tim_Clut_4;
 
-typedef struct {
+typedef struct Tim_Header {
 	long id;
 	long flags;
 } Tim_Header;
 
-typedef struct Texture_Array {
-	u_long count;
-	Texture *items;
-} Texture_Array;
+typedef Slice_with_name(Texture, Texture_Array) Texture_Array;
 
-static inline Texture *texture_array_get(Texture_Array textures, u_long index)
-{
-	ASSERT(0 <= index && index < textures.count);
-	return &textures.items[index];
-}
-
-Texture_Array load_all_textures_from_cmp_file(const char *file_name);
+Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const char *file_name_ttf);
 Texture texture_upload_to_vram(void *opaque_tim4_or_tim8);
 
 #endif // _TEXTURE_H

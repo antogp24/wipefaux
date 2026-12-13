@@ -4,7 +4,7 @@
 #include "common.h"
 #include <libgte.h>
 
-typedef struct {
+typedef struct UV_i8 {
 	char u;
 	char v;
 } UV_i8;
@@ -27,16 +27,19 @@ typedef struct {
 	setRGB3(poly, (colors)[3].r, (colors)[3].g, (colors)[3].b);\
 } while(0)
 
-typedef struct {
+typedef struct UV_16 {
 	short u;
 	short v;
 } UV_i16;
 
 // NOTE: This should be the exact same as RECT from <libgpu.h>
-typedef struct {
+typedef struct Rect_i16 {
 	short x, y;
 	short w, h;
 } Rect_i16;
+
+#define PRI_Rect "(x: %d, y: %d, w: %d, h: %d)"
+#define FMT_Rect(rect) (rect).x, (rect).y, (rect).w, (rect).h
 
 typedef enum {
 	PRIMITIVE_FLAG_SINGLE_SIDED = BIT(0),
@@ -80,13 +83,13 @@ typedef enum {
 
 STATIC_ASSERT(sizeof(Primitive_Kind) == sizeof(short), primitive_kind_has_expected_size);
 
-typedef struct {
+typedef struct Flat_Shaded_Triangle {
 	short coords_indices[3];
 	short pad1;
 	CVECTOR color;
 } Flat_Shaded_Triangle;
 
-typedef struct {
+typedef struct Flat_Shaded_Textured_Triangle {
 	short coords_indices[3];
 	short texture_index;
 	short clut;
@@ -96,12 +99,12 @@ typedef struct {
 	CVECTOR color;
 } Flat_Shaded_Textured_Triangle;
 
-typedef struct {
+typedef struct Flat_Shaded_Quad {
 	short coords_indices[4];
 	CVECTOR color;
 } Flat_Shaded_Quad;
 
-typedef struct {
+typedef struct Flat_Shaded_Textured_Quad {
 	short coords_indices[4];
 	short texture_index;
 	short clut;
@@ -111,13 +114,13 @@ typedef struct {
 	CVECTOR color;
 } Flat_Shaded_Textured_Quad;
 
-typedef struct {
+typedef struct Goraud_Shaded_Triangle {
 	short coords_indices[3];
 	short pad1;
 	CVECTOR colors[3];
 } Goraud_Shaded_Triangle;
 
-typedef struct {
+typedef struct Goraud_Shaded_Textured_Triangle {
 	short coords_indices[3];
 	short texture_index;
 	short clut;
@@ -127,12 +130,12 @@ typedef struct {
 	CVECTOR colors[3];
 } Goraud_Shaded_Textured_Triangle;
 
-typedef struct {
+typedef struct Goraud_Shaded_Quad {
 	short coords_indices[4];
 	CVECTOR colors[4];
 } Goraud_Shaded_Quad;
 
-typedef struct {
+typedef struct Goraud_Shaded_Textured_Quad {
 	short coords_indices[4];
 	short texture_index;
 	short clut;
@@ -142,13 +145,13 @@ typedef struct {
 	CVECTOR colors[4];
 } Goraud_Shaded_Textured_Quad;
 
-typedef struct {
+typedef struct Light_Sourced_Flat_Shaded_Triangle {
 	short coords_indices[3];
 	short normal_index;
 	CVECTOR color;
 } Light_Sourced_Flat_Shaded_Triangle;
 
-typedef struct {
+typedef struct Light_Sourced_Flat_Shaded_Textured_Triangle {
 	short coords_indices[3];
 	short normal_index;
 	short texture_index;
@@ -158,14 +161,14 @@ typedef struct {
 	CVECTOR color;
 } Light_Sourced_Flat_Shaded_Textured_Triangle;
 
-typedef struct {
+typedef struct Light_Sourced_Flat_Shaded_Quad {
 	short coords_indices[4];
 	short normal_index;
 	short pad1;
 	CVECTOR color;
 } Light_Sourced_Flat_Shaded_Quad;
 
-typedef struct {
+typedef struct Light_Sourced_Flat_Shaded_Textured_Quad {
 	short coords_indices[4];
 	short normal_index;
 	short texture_index;
@@ -175,13 +178,13 @@ typedef struct {
 	CVECTOR color;
 } Light_Sourced_Flat_Shaded_Textured_Quad;
 
-typedef struct {
+typedef struct Light_Sourced_Goraud_Shaded_Triangle {
 	short coords_indices[3];
 	short normals_indices[3];
 	CVECTOR colors[3];
 } Light_Sourced_Goraud_Shaded_Triangle;
 
-typedef struct {
+typedef struct Light_Sourced_Goraud_Shaded_Textured_Triangle {
 	short coords_indices[3];
 	short normals_indices[3];
 	short texture_index;
@@ -191,13 +194,13 @@ typedef struct {
 	CVECTOR colors[3];
 } Light_Sourced_Goraud_Shaded_Textured_Triangle;
 
-typedef struct {
+typedef struct Light_Sourced_Goraud_Shaded_Quad {
 	short coords_indices[4];
 	short normals_indices[4];
 	CVECTOR colors[4];
 } Light_Sourced_Goraud_Shaded_Quad;
 
-typedef struct {
+typedef struct Light_Sourced_Goraud_Shaded_Textured_Quad {
 	short coords_indices[4];
 	short normals_indices[4];
 	short texture_index;
@@ -208,19 +211,19 @@ typedef struct {
 	CVECTOR colors[4];
 } Light_Sourced_Goraud_Shaded_Textured_Quad;
 
-typedef struct {
+typedef struct Flat_Shaded_Line {
 	u_long *tag;
 	CVECTOR color0;
 	DVECTOR xy0;
 	DVECTOR xy1;
 } Flat_Shaded_Line;
 
-typedef struct {
+typedef struct Flat_Shaded_Line_Array {
 	short line_count;
 	Flat_Shaded_Line *lines[2]; // 2 arrays for double buffer
 } Flat_Shaded_Line_Array;
 
-typedef struct {
+typedef struct Sprite {
 	short coord;
 	short width;
 	short height;
@@ -228,21 +231,21 @@ typedef struct {
 	CVECTOR color;
 } Sprite;
 
-typedef struct {
+typedef struct Spline {
 	SVECTOR control1;
 	SVECTOR position;
 	SVECTOR control2;
 	CVECTOR color;
 } Spline;
 
-typedef struct {
+typedef struct Point_Light {
 	VECTOR position;
 	CVECTOR color;
 	short start_falloff;
 	short end_falloff;
 } Point_Light;
 
-typedef struct {
+typedef struct Spot_Light {
 	VECTOR position;
 	SVECTOR direction;
 	CVECTOR color;
@@ -252,7 +255,7 @@ typedef struct {
 	short spread_angle;
 } Spot_Light;
 
-typedef struct {
+typedef struct Infinite_Light {
 	SVECTOR direction;
 	CVECTOR color;
 } Infinite_Light;
@@ -283,7 +286,7 @@ typedef union {
 	Light_Sourced_Goraud_Shaded_Textured_Quad *light_sourced_goraud_shaded_textured_quad;
 } Primitive_Data_Ptr;
 
-typedef struct {
+typedef struct Primitive {
 	Primitive_Kind kind;
 	Primitive_Flags flags;
 	Primitive_Data_Ptr data;

@@ -22,12 +22,12 @@ typedef unsigned int size_t;  /* result type of the sizeof operator (ANSI) */
 extern "C" {
 #endif
 /* To avoid conflicting */
-extern void *memcpy (/*  unsigned char *, unsigned char *, int  */); 
+extern void *memcpy (void *, void *, int); // NOTE(anto): I modified this to fix a compilation error.
 extern void *memmove(unsigned char *, const unsigned char *, int);
 /* To avoid conflicting */
 extern int   memcmp (/*  unsigned char *, unsigned char *, int  */);
 extern void *memchr (const unsigned char *, unsigned char, int);
-extern void *memset (/* unsigned char *, unsigned char, int */);
+extern void *memset (void *, unsigned char, int);  // NOTE(anto): I modified this to fix a compilation error.
 
 extern void *bcopy(const unsigned char *, unsigned char *, int); /* src,dest */
 extern void *bzero(unsigned char *, int);
@@ -37,8 +37,3 @@ extern int   bcmp (const unsigned char *, const unsigned char *, int);
 #endif
 
 #endif  /* _MEMORY_H */
-
-
-
-
-

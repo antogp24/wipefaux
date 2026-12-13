@@ -6,13 +6,15 @@
 #include <libgpu.h>
 
 #define VIDEO_MODE 0
-#define SCREEN_RES_X 320
-#define SCREEN_RES_Y 240
-#define SCREEN_CENTER_X (SCREEN_RES_X >> 1)
-#define SCREEN_CENTER_Y (SCREEN_RES_Y >> 1)
+#define VRAM_H 512
+#define VRAM_CENTER_Y (VRAM_H >> 1)
+#define SCREEN_W 320
+#define SCREEN_H 240
+#define SCREEN_CENTER_X (SCREEN_W >> 1)
+#define SCREEN_CENTER_Y (SCREEN_H >> 1)
 #define SCREEN_Z 160
 
-typedef struct {
+typedef struct Double_Buffer {
   DRAWENV draw[2];
   DISPENV disp[2];
 } Double_Buffer;

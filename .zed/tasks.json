@@ -2,14 +2,12 @@
 [
   {
     "label": "build",
-    "command": "build.bat",
+    "command": "./build.sh",
     "reveal": "no_focus",
-    "shell": { "program": "cmd" },
   },
   {
     "label": "emulator",
-    "command": "emulator.bat",
+    "command": "./emulator.sh",
     "reveal": "no_focus",
-    "shell": { "program": "cmd" },
   },
 ]
