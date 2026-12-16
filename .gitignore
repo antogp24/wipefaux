@@ -1,3 +1,4 @@
+.cache
 *.elf
 *.o
 *.a

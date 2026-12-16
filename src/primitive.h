@@ -32,6 +32,11 @@ typedef struct UV_16 {
 	short v;
 } UV_i16;
 
+#define PRI_UV "(u: %d, v: %d)"
+#define FMT_UV(uv) (uv).u, (uv).v
+#define PRI_4_UV "[4]UV{ 0: " PRI_UV ", 1: " PRI_UV ", 2: " PRI_UV ", 3: " PRI_UV " }"
+#define FMT_4_UV(uvs) FMT_UV((uvs)[0]), FMT_UV((uvs)[1]), FMT_UV((uvs)[2]), FMT_UV((uvs)[3])
+
 // NOTE: This should be the exact same as RECT from <libgpu.h>
 typedef struct Rect_i16 {
 	short x, y;

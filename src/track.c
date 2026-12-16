@@ -1,6 +1,7 @@
 #include "track.h"
 #include "inline_n.h"
 #include "globals.h"
+#include "primitive.h"
 #include "utils.h"
 #include "linear_algebra.h"
 
@@ -10,6 +11,8 @@
 
 void track_load_from_dir(Track *track, const char *path)
 {
+	track->textures.start_index = -1;
+
 	char buffer0[32];
 	strncpy(buffer0, path, sizeof buffer0);
 	char buffer1[32];
@@ -67,6 +70,8 @@ bool track_load_vertices(Track *track, const char *trv_filename)
 
 bool track_load_faces(Track *track, const char *trf_filename)
 {
+	ASSERT(track->textures.start_index >= 0);
+
 	u_long file_byte_count;
 	u_char *file_bytes = (u_char*)read_entire_file(trf_filename, &file_byte_count);
 	if (!file_bytes) {
@@ -82,13 +87,26 @@ bool track_load_faces(Track *track, const char *trf_filename)
 
 	for (u_long face_index = 0; face_index < track->num_faces; face_index++) {
 		Track_Face *face = &track->faces[face_index];
-		for (u_long index = 0; index < ARRAY_COUNT(face->indices); index++) {
-			face->indices[index] = read_short_be(file_bytes, &byte_index);
+		for (u_long i = 0; i < ARRAY_COUNT(face->indices); i++) {
+			face->indices[i] = read_short_be(file_bytes, &byte_index);
 		}
 		face->normal = read_svector_be_skip_pad(file_bytes, &byte_index);
 		face->texture = read_char(file_bytes, &byte_index);
 		face->flags = read_char(file_bytes, &byte_index);
 		face->color = read_color(file_bytes, &byte_index);
+
+		ASSERT(face->texture + track->textures.start_index <= CHAR_MAX);
+		Texture *texture = slice_get_ptr(track->textures, face->texture);
+		face->texture += track->textures.start_index;
+		face->tpage = texture->tpage;
+		face->clut = texture->clut;
+		for (u_long i = 0; i < ARRAY_COUNT(face->uvs); i++) {
+			face->uvs[i] = texture->uvs[i];
+		}
+		if (face->flags & TRACK_FACE_FLAG_FLIP_TEXTURE) {
+			SWAP(face->uvs[0], face->uvs[1]);
+			SWAP(face->uvs[2], face->uvs[3]);
+		}
 	}
 
 	free3(file_bytes);
@@ -156,7 +174,7 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 		vertices[2] = svector_from_vector(vector_subtract(track->vertices[face->indices[2]], camera->position));
 		vertices[3] = svector_from_vector(vector_subtract(track->vertices[face->indices[3]], camera->position));
 
-		POLY_F4 *poly = (POLY_F4*)g_next_primitive_ptr;
+		POLY_FT4 *poly = (POLY_FT4*)g_next_primitive_ptr;
 		gte_ldv0(&vertices[0]);
 		gte_ldv1(&vertices[1]);
 		gte_ldv2(&vertices[2]);
@@ -175,12 +193,11 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 		long otz;
 		gte_stotz(&otz);
 		if (otz > 0 && otz < ORDERING_TABLE_LENGTH) {
-			SetPolyF4(poly);
-			CVECTOR face_color = { .r = 255/2, .g = 255/2, .b = 255/2 };
-			if (face->flags & TRACK_FACE_FLAG_SPEED_UP) {
-				face_color = (CVECTOR){ .r = 255 };
-			}
-			poly_set_rgb_0(poly, face_color);
+			SetPolyFT4(poly);
+			poly_set_rgb_0(poly, face->color);
+			poly->tpage = face->tpage;
+			poly->clut = face->clut;
+			poly_set_uv4_i8(poly, face->uvs);
 			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly);
 			g_next_primitive_ptr += sizeof(*poly);
 

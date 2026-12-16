@@ -26,6 +26,7 @@
 
 #define BIT(n) (1 << (n))
 #define POW2(value) ((value) * (value))
+#define SWAP(a, b) do { typeof(a) temp = b; b = a; a = temp; } while(0)
 
 #define Slice(T) struct { T *items; u_long count; }
 #define Slice_with_name(T, name) struct name { T *items; u_long count; }

@@ -4,7 +4,7 @@
 #include "inline_n.h"
 #include "globals.h"
 #include <libgte.h>
-#include <stdlib.h>
+#include <malloc.h>
 
 void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, Texture_Array textures, u_char *restrict file_bytes, u_long *restrict byte_index)
 {

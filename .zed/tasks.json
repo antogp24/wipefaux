@@ -1,13 +1,18 @@
 // Project tasks configuration. See https://zed.dev/docs/tasks for documentation.
 [
-  {
-    "label": "build",
-    "command": "./build.sh",
-    "reveal": "no_focus",
-  },
-  {
-    "label": "emulator",
-    "command": "./emulator.sh",
-    "reveal": "no_focus",
-  },
+	{
+		"label": "build",
+		"command": "./build.sh",
+		"reveal": "no_focus",
+	},
+	{
+		"label": "clean",
+		"command": "make clean",
+		"reveal": "no_focus",
+	},
+	{
+		"label": "emulator",
+		"command": "./emulator.sh",
+		"reveal": "no_focus",
+	},
 ]

@@ -9,6 +9,9 @@
 #include <libgpu.h>
 #include <malloc.h>
 
+static Texture g_textures[1<<7];
+static long g_texture_count = 0;
+
 Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const char *file_name_ttf)
 {
 	u_long file_byte_count;
@@ -34,15 +37,16 @@ Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const c
 	lzss_decompress_data(&file_bytes[byte_index], tims_base_address);
 	free3(file_bytes); // Now the file isn't needed anymore.
 
-	Texture *textures = NULL;
+	long start_index = g_texture_count;
 
 	if (!file_name_ttf) {
-		textures = malloc3(texture_count * sizeof(*textures));
-    	for (u_long i = 0; i < texture_count; i++) {
-    		textures[i] = texture_upload_to_vram(tims_base_address + tims_offsets[i]);
-    	}
+		for (u_long i = 0; i < texture_count; i++) {
+			g_textures[g_texture_count++] = texture_upload_to_vram(tims_base_address + tims_offsets[i]);
+			ASSERT(g_texture_count <= ARRAY_COUNT(g_textures));
+		}
+		printf("[INFO]: Added %d textures, with start_index=%d for %s\n", texture_count, start_index, file_name_cmp);
 	} else {
-    	u_long file_byte_count;
+		u_long file_byte_count;
 		u_char *file_bytes = (u_char*)read_entire_file(file_name_ttf, &file_byte_count);
 		if (!file_bytes) {
 			return (Texture_Array){};
@@ -54,7 +58,6 @@ Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const c
 
 		ASSERT(num_tiles <= texture_count);
 		texture_count = num_tiles;
-		textures = malloc3(texture_count * sizeof(*textures));
 
 		for (u_long tile_index = 0; tile_index < num_tiles; tile_index++) {
 		    Track_Tile *tile = &tiles[tile_index];
@@ -62,17 +65,23 @@ Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const c
 			byte_index += 4  * sizeof(tile->index); // Skip the mid  resolution tile indices
 			tile->index = read_short_be(file_bytes, &byte_index);
 
-			textures[tile_index] = texture_upload_to_vram(tims_base_address + tims_offsets[tile->index]);
+			g_textures[g_texture_count++] = texture_upload_to_vram(tims_base_address + tims_offsets[tile->index]);
+			ASSERT(g_texture_count <= ARRAY_COUNT(g_textures));
 		}
 
 		free3(tiles);
 		free3(file_bytes);
+		printf("[INFO]: Added %d textures, with start_index=%d for %s, %s\n", texture_count, start_index, file_name_cmp, file_name_ttf);
 	}
 
 	free3(tims_offsets);
 	free3(tims_base_address);
 
-	Texture_Array result = { .items = textures, .count = texture_count };
+	Texture_Array result = {
+		.items = &g_textures[start_index],
+		.count = texture_count,
+		.start_index = start_index,
+	};
 	return result;
 }
 

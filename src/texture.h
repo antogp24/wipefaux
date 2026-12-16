@@ -68,7 +68,11 @@ typedef struct Tim_Header {
 	long flags;
 } Tim_Header;
 
-typedef Slice_with_name(Texture, Texture_Array) Texture_Array;
+typedef struct Texture_Array {
+	Texture *items;
+	long count;
+	long start_index;
+} Texture_Array;
 
 Texture_Array load_all_textures_from_cmp_file(const char *file_name_cmp, const char *file_name_ttf);
 Texture texture_upload_to_vram(void *opaque_tim4_or_tim8);
