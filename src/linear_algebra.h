@@ -1,6 +1,7 @@
 #include "common.h"
-#include <sys/types.h>
+#include <libgte.h>
 #include <limits.h>
+#include <sys/types.h>
 
 #define PRI_MATRIX "Matrix{ .m = { [%d, %d, %d], [%d, %d, %d], [%d, %d, %d] }, .t = {%d, %d, %d} }"
 #define FMT_MATRIX(matrix)\
@@ -72,4 +73,9 @@ static inline VECTOR vector_clamp_16_bit(VECTOR v)
 static inline SVECTOR svector_from_vector(VECTOR v)
 {
 	return (SVECTOR){ .vx = v.vx, .vy = v.vy, .vz = v.vz };
+}
+
+static inline SVECTOR svector_get_midpoint(SVECTOR a, SVECTOR b)
+{
+	return (SVECTOR){ .vx = (a.vx + b.vx) >> 1, .vy = (a.vy + b.vy) >> 1, .vz = (a.vz + b.vz) >> 1 };
 }

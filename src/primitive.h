@@ -32,6 +32,11 @@ typedef struct UV_16 {
 	short v;
 } UV_i16;
 
+static inline UV_i16 uv_i16_get_midpoint(UV_i16 a, UV_i16 b)
+{
+	return (UV_i16){ .u = (a.u + b.u) >> 1, .v = (a.v + b.v) >> 1 };
+}
+
 #define PRI_UV "(u: %d, v: %d)"
 #define FMT_UV(uv) (uv).u, (uv).v
 #define PRI_4_UV "[4]UV{ 0: " PRI_UV ", 1: " PRI_UV ", 2: " PRI_UV ", 3: " PRI_UV " }"

@@ -148,36 +148,18 @@ bool track_load_sections(Track *track, const char *trs_filename)
 	return true;
 }
 
-static void track_render_section(const Track *track, const Track_Section *section, Camera *camera)
+static void track_draw_face_recursive(
+	const Track_Face *face,
+	SVECTOR v[4],
+	UV_i16 uv[4],
+	long level,
+	long subdivision_depth)
 {
-	VECTOR position = {};
-	VECTOR scale = { .vx = ONE, .vy = ONE, .vz = ONE };
-	SVECTOR rotation = {};
-
-	MATRIX world_matrix;
-	RotMatrix(&rotation, &world_matrix);
-	TransMatrix(&world_matrix, &position);
-	ScaleMatrix(&world_matrix, &scale);
-
-	MATRIX view_matrix;
-	CompMatrixLV(&camera->rotation_matrix, &world_matrix, &view_matrix);
-
-	SetRotMatrix(&view_matrix);
-	SetTransMatrix(&view_matrix);
-
-	for (u_long face_index = 0; face_index < section->face_count; face_index++) {
-		Track_Face *face = &track->faces[section->face_start + face_index];
-
-		SVECTOR vertices[4];
-		vertices[0] = svector_from_vector(vector_subtract(track->vertices[face->indices[1]], camera->position));
-		vertices[1] = svector_from_vector(vector_subtract(track->vertices[face->indices[0]], camera->position));
-		vertices[2] = svector_from_vector(vector_subtract(track->vertices[face->indices[2]], camera->position));
-		vertices[3] = svector_from_vector(vector_subtract(track->vertices[face->indices[3]], camera->position));
-
+	if (level >= subdivision_depth) {
 		POLY_FT4 *poly = (POLY_FT4*)g_next_primitive_ptr;
-		gte_ldv0(&vertices[0]);
-		gte_ldv1(&vertices[1]);
-		gte_ldv2(&vertices[2]);
+		gte_ldv0(&v[0]);
+		gte_ldv1(&v[1]);
+		gte_ldv2(&v[2]);
 		gte_rtpt();
 		gte_nclip();
 		short nclip;
@@ -186,7 +168,7 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 			return;
 		}
 		gte_stsxy0(&poly->x0);
-		gte_ldv0(&vertices[3]);
+		gte_ldv0(&v[3]);
 		gte_rtps();
 		gte_stsxy3(&poly->x1, &poly->x2, &poly->x3);
 		gte_avsz4();
@@ -197,16 +179,16 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 			poly_set_rgb_0(poly, face->color);
 			poly->tpage = face->tpage;
 			poly->clut = face->clut;
-			poly_set_uv4_i8(poly, face->uvs);
+			poly_set_uv4_i8(poly, uv);
 			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly);
 			g_next_primitive_ptr += sizeof(*poly);
-
+	#if 0
+			LINE_F2 *wireframe_lines[4];
+			CVECTOR wireframe_color = { .r = 255, .g = 255, .b = 0 };
 			// v0---v1
 			// |     |
 			// |     |
 			// v2---v3
-			LINE_F2 *wireframe_lines[4];
-			CVECTOR wireframe_color = { .r = 255, .g = 255, .b = 0 };
 
 			wireframe_lines[0] = (LINE_F2*)g_next_primitive_ptr;
 			setLineF2(wireframe_lines[0]);
@@ -235,7 +217,64 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 			poly_set_rgb_0(wireframe_lines[3], wireframe_color);
 			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[3]);
 			g_next_primitive_ptr += sizeof(**wireframe_lines);
+	#endif
 		}
+	} else {
+		SVECTOR vm01 = svector_get_midpoint(v[0], v[1]); //  v0---vm01---v1
+		SVECTOR vm02 = svector_get_midpoint(v[0], v[2]); //  |            |
+		SVECTOR vm03 = svector_get_midpoint(v[0], v[3]); // vm02  vm03   vm13
+		SVECTOR vm13 = svector_get_midpoint(v[1], v[3]); //  |            |
+		SVECTOR vm23 = svector_get_midpoint(v[2], v[3]); //  v2---vm23---v3
+
+		SVECTOR subquad0[4] = { v[0], vm01, vm02, vm03 }; // top-left subquad.
+		SVECTOR subquad1[4] = { vm01, v[1], vm03, vm13 }; // top-right subquad.
+		SVECTOR subquad2[4] = { vm02, vm03, v[2], vm23 }; // bottom-left subquad.
+		SVECTOR subquad3[4] = { vm03, vm13, vm23, v[3] }; // bottom-right subquad.
+
+		UV_i16 uvm01 = uv_i16_get_midpoint(uv[0], uv[1]); //  uv0---uvm01---uv1
+		UV_i16 uvm02 = uv_i16_get_midpoint(uv[0], uv[2]); //   |             |
+		UV_i16 uvm03 = uv_i16_get_midpoint(uv[0], uv[3]); // uvm02  uvm03  uvm13
+		UV_i16 uvm13 = uv_i16_get_midpoint(uv[1], uv[3]); //   |             |
+		UV_i16 uvm23 = uv_i16_get_midpoint(uv[2], uv[3]); //  uv2---uvm23---uv3
+
+		UV_i16 subuv0[4] = { uv[0], uvm01, uvm02, uvm03 }; // top-left subquad of UVs.
+		UV_i16 subuv1[4] = { uvm01, uv[1], uvm03, uvm13 }; // top-right subquad of UVs.
+		UV_i16 subuv2[4] = { uvm02, uvm03, uv[2], uvm23 }; // bottom-left subquad of UVs.
+		UV_i16 subuv3[4] = { uvm03, uvm13, uvm23, uv[3] }; // bottom-right subquad of UVs.
+
+		track_draw_face_recursive(face, subquad0, subuv0, level+1, subdivision_depth);
+		track_draw_face_recursive(face, subquad1, subuv1, level+1, subdivision_depth);
+		track_draw_face_recursive(face, subquad2, subuv2, level+1, subdivision_depth);
+		track_draw_face_recursive(face, subquad3, subuv3, level+1, subdivision_depth);
+	}
+}
+
+static void track_render_section(const Track *track, const Track_Section *section, Camera *camera, long subdivision_depth)
+{
+	VECTOR position = {};
+	VECTOR scale = { .vx = ONE, .vy = ONE, .vz = ONE };
+	SVECTOR rotation = {};
+
+	MATRIX world_matrix;
+	RotMatrix(&rotation, &world_matrix);
+	TransMatrix(&world_matrix, &position);
+	ScaleMatrix(&world_matrix, &scale);
+
+	MATRIX view_matrix;
+	CompMatrixLV(&camera->rotation_matrix, &world_matrix, &view_matrix);
+
+	SetRotMatrix(&view_matrix);
+	SetTransMatrix(&view_matrix);
+
+	for (u_long face_index = 0; face_index < section->face_count; face_index++) {
+		Track_Face *face = &track->faces[section->face_start + face_index];
+		SVECTOR v[4] = {
+			[0] = svector_from_vector(vector_subtract(track->vertices[face->indices[1]], camera->position)),
+			[1] = svector_from_vector(vector_subtract(track->vertices[face->indices[0]], camera->position)),
+			[2] = svector_from_vector(vector_subtract(track->vertices[face->indices[2]], camera->position)),
+			[3] = svector_from_vector(vector_subtract(track->vertices[face->indices[3]], camera->position)),
+		};
+		track_draw_face_recursive(face, v, face->uvs, 0, subdivision_depth);
 	}
 }
 
@@ -246,7 +285,10 @@ void track_render(const Track *track, Camera *camera)
 		VECTOR diff = vector_subtract(section->center, camera->position);
 		long distance = vector_length(vector_clamp_16_bit(diff));
 		if (distance <= 1350000) {
-			track_render_section(track, section, camera);
+			long subdivision_depth = 0;
+			if (distance < 600000) subdivision_depth = 1;
+			if (distance < 200000) subdivision_depth = 2;
+			track_render_section(track, section, camera, subdivision_depth);
 		}
 		section = section->next;
 	} while (section != track->sections);
