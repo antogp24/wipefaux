@@ -1,3 +1,6 @@
+#ifndef _LINEAR_ALGEBRA_H
+#define _LINEAR_ALGEBRA_H
+
 #include "common.h"
 #include <libgte.h>
 #include <limits.h>
@@ -13,6 +16,51 @@
 #define PRI_VECTOR "(%ld, %ld, %ld)"
 #define PRI_SVECTOR "(%d, %d, %d)"
 #define FMT_VECTOR(v) (v).vx, (v).vy, (v).vz
+
+#define fp12_mul(a, b) (((a) * (b)) >> 12)
+#define fp12_mul_3(a, b, c) (((((a) * (b)) >> 12) * (c)) >> 12)
+
+typedef struct Rotation {
+	short yaw;
+	short pitch;
+	short roll;
+} Rotation;
+
+static inline void get_rotation_basis(VECTOR *restrict right, VECTOR *restrict up, VECTOR *restrict forward, Rotation rotation)
+{
+	short cosx = rcos(rotation.pitch);
+	short sinx = rsin(rotation.pitch);
+
+	short cosy = rcos(rotation.yaw);
+	short siny = rsin(rotation.yaw);
+
+	short cosz = rcos(rotation.roll);
+	short sinz = rsin(rotation.roll);
+
+	right->vx = fp12_mul(cosy, cosz) + fp12_mul_3(sinx, siny, sinz);
+	right->vy = fp12_mul(cosx, sinz);
+	right->vz = fp12_mul(-siny, cosz) + fp12_mul_3(sinx, cosy, sinz);
+
+	up->vx = fp12_mul(-cosy, sinz) + fp12_mul_3(sinx, siny, cosz);
+	up->vy = fp12_mul(cosx, cosz);
+	up->vz = fp12_mul(siny, sinz) + fp12_mul_3(sinx, cosy, cosz);
+
+	forward->vx = fp12_mul(cosx, siny);
+	forward->vy = -sinx;
+	forward->vz = fp12_mul(cosx, cosy);
+}
+
+static inline MATRIX get_rotation_matrix_from_basis(VECTOR right, VECTOR up, VECTOR forward)
+{
+	return (MATRIX){
+		.m = {
+			{ right.vx, up.vx, forward.vx },
+			{ right.vy, up.vy, forward.vy },
+			{ right.vz, up.vz, forward.vz },
+		},
+		.t = {0, 0, 0},
+	};
+}
 
 static inline long clamp_16_bit(long value)
 {
@@ -31,6 +79,56 @@ static inline VECTOR vector_negate(VECTOR v)
 	return result;
 }
 
+static inline VECTOR vector_scale(VECTOR v, long scalar)
+{
+	const VECTOR result = {
+		.vx = v.vx * scalar,
+		.vy = v.vy * scalar,
+		.vz = v.vz * scalar,
+	};
+	return result;
+}
+
+static inline VECTOR vector_scale_fp12(VECTOR v, long scalar)
+{
+	const VECTOR result = {
+		.vx = fp12_mul(v.vx, scalar),
+		.vy = fp12_mul(v.vy, scalar),
+		.vz = fp12_mul(v.vz, scalar),
+	};
+	return result;
+}
+
+static inline VECTOR vector_div_scalar(VECTOR v, long scalar)
+{
+	const VECTOR result = {
+		.vx = v.vx / scalar,
+		.vy = v.vy / scalar,
+		.vz = v.vz / scalar,
+	};
+	return result;
+}
+
+static inline VECTOR vector_shr_scalar(VECTOR v, long scalar)
+{
+	const VECTOR result = {
+		.vx = v.vx >> scalar,
+		.vy = v.vy >> scalar,
+		.vz = v.vz >> scalar,
+	};
+	return result;
+}
+
+static inline VECTOR vector_add(VECTOR a, VECTOR b)
+{
+	const VECTOR result = {
+		.vx = a.vx + b.vx,
+		.vy = a.vy + b.vy,
+		.vz = a.vz + b.vz,
+	};
+	return result;
+}
+
 static inline VECTOR vector_subtract(VECTOR a, VECTOR b)
 {
 	const VECTOR result = {
@@ -41,10 +139,10 @@ static inline VECTOR vector_subtract(VECTOR a, VECTOR b)
 	return result;
 }
 
-static inline VECTOR vector_cross(const VECTOR *restrict a, const VECTOR *restrict b)
+static inline VECTOR vector_cross(VECTOR a, VECTOR b)
 {
 	VECTOR result;
-	OuterProduct12((VECTOR*)a, (VECTOR*)b, &result);
+	OuterProduct12(&a, &b, &result);
 	return result;
 }
 
@@ -58,10 +156,10 @@ static inline long vector_length(VECTOR v)
 	return SquareRoot12(POW2(v.vx) + POW2(v.vy) + POW2(v.vz));
 }
 
-static inline VECTOR vector_normalized(const VECTOR *v)
+static inline VECTOR vector_normalized(VECTOR v)
 {
 	VECTOR result;
-	VectorNormal((VECTOR*)v, &result);
+	VectorNormal(&v, &result);
 	return result;
 }
 
@@ -79,3 +177,5 @@ static inline SVECTOR svector_get_midpoint(SVECTOR a, SVECTOR b)
 {
 	return (SVECTOR){ .vx = (a.vx + b.vx) >> 1, .vy = (a.vy + b.vy) >> 1, .vz = (a.vz + b.vz) >> 1 };
 }
+
+#endif // #ifndef _LINEAR_ALGEBRA_H

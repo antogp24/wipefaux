@@ -1,4 +1,5 @@
 #include "primitive.h"
+#include "common.h"
 #include "texture.h"
 #include "utils.h"
 #include "inline_n.h"
@@ -160,7 +161,7 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, Texture_A
 	} break;
 
 	case PRIMITIVE_KIND_FLAT_SHADED_LINE_ARRAY: {
-		TODO("Flat_Shaded_Line_Array");
+		TODO("Loading code for FLAT_SHADED_LINE_ARRAY");
 		Flat_Shaded_Line_Array *data = malloc3(sizeof(*data));
 		primitive->data.flat_shaded_line_array = data;
 	} break;
@@ -371,7 +372,8 @@ void primitive_load_from_prm_file_bytes(Primitive *restrict primitive, Texture_A
 		primitive->data.spot_light = data;
 	} break;
 
-	default:
+	case PRIMITIVE_KIND_NONE:
+	case PRIMITIVE_KIND_FORCE_SHORT_SIZE:
 		UNREACHABLE();
 	}
 	ASSERT(primitive->data.opaque != NULL);
@@ -604,5 +606,77 @@ void primitive_render(const Primitive *restrict primitive, const SVECTOR *restri
 			g_next_primitive_ptr += sizeof(*poly);
 		}
 	} break;
+
+	case PRIMITIVE_KIND_FLAT_SHADED_LINE_ARRAY: {
+		Flat_Shaded_Line_Array *data = primitive->data.flat_shaded_line_array;
+		for (short line_index = 0; line_index < data->line_count; line_index++) {
+			Flat_Shaded_Line *line = &data->lines[line_index];
+			LINE_F2 *poly = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(poly);
+			setXY2(poly, line->xy0.vx, line->xy0.vy, line->xy1.vx, line->xy1.vy);
+			poly_set_rgb_0(poly, line->color);
+			DrawPrim(poly);
+		}
+	} break;
+
+	case PRIMITIVE_KIND_T_SPRITE: {
+		TODO("Render code for T_SPRITE");
+	} break;
+
+	case PRIMITIVE_KIND_B_SPRITE: {
+		TODO("Render code for B_SPRITE");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_FLAT_SHADED_TRIANGLE: {
+		TODO("Render code for LIGHT_SOURCED_FLAT_SHADED_TRIANGLE");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_FLAT_SHADED_TEXTURED_TRIANGLE: {
+		TODO("Render code for LIGHT_SOURCED_FLAT_SHADED_TEXTURED_TRIANGLE");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_FLAT_SHADED_QUAD: {
+		TODO("Render code for LIGHT_SOURCED_FLAT_SHADED_QUAD");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_FLAT_SHADED_TEXTURED_QUAD: {
+		TODO("Render code for LIGHT_SOURCED_FLAT_SHADED_TEXTURED_QUAD");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_GORAUD_SHADED_TRIANGLE: {
+		TODO("Render code for LIGHT_SOURCED_GORAUD_SHADED_TRIANGLE");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_GORAUD_SHADED_TEXTURED_TRIANGLE: {
+		TODO("Render code for LIGHT_SOURCED_GORAUD_SHADED_TEXTURED_TRIANGLE");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_GORAUD_SHADED_QUAD: {
+		TODO("Render code for LIGHT_SOURCED_GORAUD_SHADED_QUAD");
+	} break;
+
+	case PRIMITIVE_KIND_LIGHT_SOURCED_GORAUD_SHADED_TEXTURED_QUAD: {
+		TODO("Render code for LIGHT_SOURCED_GORAUD_SHADED_TEXTURED_QUAD");
+	} break;
+
+	case PRIMITIVE_KIND_SPLINE: {
+		TODO("Render code for SPLINE");
+	} break;
+
+	case PRIMITIVE_KIND_INFINITE_LIGHT: {
+		TODO("Render code for INFINITE_LIGHT");
+	} break;
+
+	case PRIMITIVE_KIND_POINT_LIGHT: {
+		TODO("Render code for POINT_LIGHT");
+	} break;
+
+	case PRIMITIVE_KIND_SPOT_LIGHT: {
+		TODO("Render code for SPOT_LIGHT");
+	} break;
+
+	case PRIMITIVE_KIND_NONE:
+	case PRIMITIVE_KIND_FORCE_SHORT_SIZE:
+		UNREACHABLE();
 	}
 }

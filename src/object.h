@@ -1,11 +1,9 @@
 #ifndef OBJECT_H
 #define OBJECT_H
 
-#include "common.h"
 #include "camera.h"
 #include "primitive.h"
 #include "texture.h"
-#include "globals.h"
 
 // Object declaration
 typedef struct Object Object;
@@ -32,7 +30,7 @@ struct Object {
 	Object *prev;     // Pointer to the previous object in the linked list
 };
 
-void object_render(Object *restrict object, Camera *restrict camera);
+void object_render(const Object *restrict object, Camera *restrict camera);
 
 typedef struct Object_List {
 	Object *first;
@@ -43,6 +41,7 @@ typedef struct Object_List {
 
 void object_list_extend(Object_List *destination, Object_List source);
 void object_list_make_circular(Object_List *list);
+Object *object_list_find_by_index(Object_List *list, u_long index);
 Object_List object_list_load_from_files(const char *restrict cmp_filename, const char *restrict prm_filename);
 void object_list_render(Object_List list, Camera *restrict camera);
 

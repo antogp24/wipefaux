@@ -11,8 +11,16 @@
 		"reveal": "no_focus",
 	},
 	{
+		// Used for careful running, with the intent of connecting to the debugger.
 		"label": "emulator",
 		"command": "./emulator.sh",
+		"reveal": "no_focus",
+	},
+	{
+		// Used for quicker running, without the intent of connecting to the debugger.
+		"label": "run",
+		"command": "pcsx-redux",
+		"args": [ "-run", "-disk", "GAME.ISO", "-interpreter" ],
 		"reveal": "no_focus",
 	},
 ]

@@ -1,3 +1,3 @@
 #!/bin/sh
 
-bear -- make BUILD=Debug && mkpsxiso CDLAYOUT.xml -y
+bear --append -- make BUILD=Debug && mkpsxiso CDLAYOUT.xml -y

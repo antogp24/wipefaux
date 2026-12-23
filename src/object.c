@@ -1,17 +1,17 @@
 #include "object.h"
-#include "globals.h"
 #include "linear_algebra.h"
 #include "utils.h"
-#include <stdlib.h>
+#include <malloc.h>
+#include <memory.h>
 #include <stdio.h>
 
-void object_render(Object *object, Camera *camera)
+void object_render(const Object *object, Camera *camera)
 {
 	if (object) {
 		MATRIX world_matrix;
-		RotMatrix(&object->rotation, &world_matrix);
-		TransMatrix(&world_matrix, &object->position);
-		ScaleMatrix(&world_matrix, &object->scale);
+		RotMatrix((SVECTOR*)&object->rotation, &world_matrix);
+		TransMatrix(&world_matrix, (VECTOR*)&object->position);
+		ScaleMatrix(&world_matrix, (VECTOR*)&object->scale);
 
 		MATRIX view_matrix;
 		CompMatrixLV(&camera->lookat, &world_matrix, &view_matrix);
@@ -40,6 +40,19 @@ void object_list_make_circular(Object_List *list)
 {
 	list->first->prev = list->last;
 	list->last->next = list->first;
+}
+
+Object *object_list_find_by_index(Object_List *list, u_long index)
+{
+	// TODO: If necessary, improve this to handle if the list is circular.
+	u_long i = 0;
+	for (Object *object = list->first; object != NULL; object = object->next) {
+		if (i == index) {
+			return object;
+		}
+		i++;
+	}
+	return NULL;
 }
 
 Object_List object_list_load_from_files(const char *restrict cmp_filename, const char *restrict prm_filename)

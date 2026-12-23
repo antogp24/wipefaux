@@ -13,13 +13,14 @@
 #include "camera.h"
 #include "object.h"
 #include "track.h"
+#include "ship.h"
 
 extern char __heap_start, __sp;
 
 Camera camera = {};
 Object_List ships = {};
 Object_List track02_scene = {};
-Object *ship = NULL;
+Ship ship = {};
 Track track = {};
 
 void game_setup(void)
@@ -37,9 +38,8 @@ void game_setup(void)
 
 	track_load_from_dir(&track, "\\TRACK02");
 
-	ship = ships.first;
-	setVector(&ship->position, 32599, -347, -45310);
-	setVector(&camera.position, ship->position.vx, ship->position.vy - 200, ship->position.vz - 1000);
+	ship_init(&ship, object_list_find_by_index(&ships, 2), &track, (VECTOR){32599, -347, -45310});
+	camera.position = vector_subtract(ship.object->position, (VECTOR){0, 200, 1000});
 }
 
 void game_update(void)
@@ -47,25 +47,12 @@ void game_update(void)
 	ClearOTagR(g_ordering_table[g_current_buffer_index], ORDERING_TABLE_LENGTH);
 	joypad_begin_frame();
 
-	long camera_speed = 100;
-	if (joypad_is_button_down(0, PAD_LEFT)) {
-		camera.position.vx -= camera_speed / 10;
-	}
-	if (joypad_is_button_down(0, PAD_RIGHT)) {
-		camera.position.vx += camera_speed / 10;
-	}
-	if (joypad_is_button_down(0, PAD_UP)) {
-		camera.position.vz += camera_speed;
-		ship->position.vz += camera_speed;
-	}
-	if (joypad_is_button_down(0, PAD_DOWN)) {
-		camera.position.vz -= camera_speed;
-		ship->position.vz -= camera_speed;
-	}
+	ship_update(&ship);
+	camera.position = vector_subtract(ship.object->position, (VECTOR){0, 200, 1000});
 
-	camera_look_at(&camera, camera.position, ship->position, &(VECTOR){0, -ONE, 0});
+	camera_look_at(&camera, camera.position, ship.object->position, (VECTOR){0, -ONE, 0});
 	track_render(&track, &camera);
-	object_render(ship, &camera);
+	ship_render(&ship, &camera);
 	// object_list_render(track02_scene, &camera);
 
 	joypad_end_frame();

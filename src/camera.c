@@ -2,16 +2,16 @@
 #include "linear_algebra.h"
 #include <memory.h>
 
-void camera_look_at(Camera *restrict camera, VECTOR eye, VECTOR target, const VECTOR *restrict up)
+void camera_look_at(Camera *restrict camera, VECTOR eye, VECTOR target, VECTOR up)
 {
 	const VECTOR zforward = vector_subtract(target, eye);
-	const VECTOR z = vector_normalized(&zforward);
+	const VECTOR z = vector_normalized(zforward);
 
-	const VECTOR xright = vector_cross(&z, up);
-	const VECTOR x = vector_normalized(&xright);
+	const VECTOR xright = vector_cross(z, up);
+	const VECTOR x = vector_normalized(xright);
 
-	const VECTOR yup = vector_cross(&z, &x);
-	const VECTOR y = vector_normalized(&yup);
+	const VECTOR yup = vector_cross(z, x);
+	const VECTOR y = vector_normalized(yup);
 
 	camera->lookat.m[0][0] = x.vx; camera->lookat.m[0][1] = x.vy; camera->lookat.m[0][2] = x.vz;
 	camera->lookat.m[1][0] = y.vx; camera->lookat.m[1][1] = y.vy; camera->lookat.m[1][2] = y.vz;

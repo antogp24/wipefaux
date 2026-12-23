@@ -222,15 +222,15 @@ typedef struct Light_Sourced_Goraud_Shaded_Textured_Quad {
 } Light_Sourced_Goraud_Shaded_Textured_Quad;
 
 typedef struct Flat_Shaded_Line {
-	u_long *tag;
-	CVECTOR color0;
+	// u_long *tag; // NOTE(anto): I don't need this field used by the original wipeout.
+	CVECTOR color;
 	DVECTOR xy0;
 	DVECTOR xy1;
 } Flat_Shaded_Line;
 
 typedef struct Flat_Shaded_Line_Array {
+	Flat_Shaded_Line *lines; // NOTE(anto): The original wipeout code double buffered this array, which I don't need to.
 	short line_count;
-	Flat_Shaded_Line *lines[2]; // 2 arrays for double buffer
 } Flat_Shaded_Line_Array;
 
 typedef struct Sprite {
