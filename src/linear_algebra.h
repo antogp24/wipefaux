@@ -2,6 +2,8 @@
 #define _LINEAR_ALGEBRA_H
 
 #include "common.h"
+#include "psyqtrig.h"
+
 #include <libgte.h>
 #include <limits.h>
 #include <sys/types.h>
@@ -28,14 +30,14 @@ typedef struct Rotation {
 
 static inline void get_rotation_basis(VECTOR *restrict right, VECTOR *restrict up, VECTOR *restrict forward, Rotation rotation)
 {
-	short cosx = rcos(rotation.pitch);
-	short sinx = rsin(rotation.pitch);
+	short cosx = psyq_rcos(rotation.pitch);
+	short sinx = psyq_rsin(rotation.pitch);
 
-	short cosy = rcos(rotation.yaw);
-	short siny = rsin(rotation.yaw);
+	short cosy = psyq_rcos(rotation.yaw);
+	short siny = psyq_rsin(rotation.yaw);
 
-	short cosz = rcos(rotation.roll);
-	short sinz = rsin(rotation.roll);
+	short cosz = psyq_rcos(rotation.roll);
+	short sinz = psyq_rsin(rotation.roll);
 
 	right->vx = fp12_mul(cosy, cosz) + fp12_mul_3(sinx, siny, sinz);
 	right->vy = fp12_mul(cosx, sinz);
@@ -109,12 +111,12 @@ static inline VECTOR vector_div_scalar(VECTOR v, long scalar)
 	return result;
 }
 
-static inline VECTOR vector_shr_scalar(VECTOR v, long scalar)
+static inline VECTOR vector_shr(VECTOR v, long shr)
 {
 	const VECTOR result = {
-		.vx = v.vx >> scalar,
-		.vy = v.vy >> scalar,
-		.vz = v.vz >> scalar,
+		.vx = v.vx >> shr,
+		.vy = v.vy >> shr,
+		.vz = v.vz >> shr,
 	};
 	return result;
 }
@@ -152,6 +154,11 @@ static inline long vector_length_squared(VECTOR v)
 }
 
 static inline long vector_length(VECTOR v)
+{
+	return SquareRoot0(POW2(v.vx) + POW2(v.vy) + POW2(v.vz));
+}
+
+static inline long vector_length_fp12(VECTOR v)
 {
 	return SquareRoot12(POW2(v.vx) + POW2(v.vy) + POW2(v.vz));
 }

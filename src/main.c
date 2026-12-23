@@ -18,8 +18,7 @@
 extern char __heap_start, __sp;
 
 Camera camera = {};
-Object_List ships = {};
-Object_List track02_scene = {};
+Object_List ship_objects = {};
 Ship ship = {};
 Track track = {};
 
@@ -32,13 +31,11 @@ void game_setup(void)
 	joypad_init();
 	g_next_primitive_ptr = g_primitive_buffer[g_current_buffer_index];
 
-	ships = object_list_load_from_files("\\ALLSH.CMP;1", "\\ALLSH.PRM;1");
-	// rescue = object_list_load_from_files("\\RESCU.CMP;1", "\\RESCU.PRM;1");
-	// track02_scene = object_list_load_from_files("\\TRACK02\\SCENE.CMP;1", "\\TRACK02\\SCENE.PRM;1");
+	ship_objects = object_list_load_from_files("\\ALLSH.CMP;1", "\\ALLSH.PRM;1");
 
 	track_load_from_dir(&track, "\\TRACK02");
 
-	ship_init(&ship, object_list_find_by_index(&ships, 2), &track, (VECTOR){32599, -347, -45310});
+	ship_init(&ship, object_list_find_by_index(&ship_objects, 2), &track, (VECTOR){32599, -347, -45310});
 	camera.position = vector_subtract(ship.object->position, (VECTOR){0, 200, 1000});
 }
 
@@ -48,12 +45,13 @@ void game_update(void)
 	joypad_begin_frame();
 
 	ship_update(&ship);
-	camera.position = vector_subtract(ship.object->position, (VECTOR){0, 200, 1000});
+	camera.position = ship.object->position;
+	camera.position = vector_add(camera.position, vector_shr(vector_negate(ship.forward), 2));
+	camera.position = vector_add(camera.position, vector_shr(vector_negate(ship.up), 3));
 
 	camera_look_at(&camera, camera.position, ship.object->position, (VECTOR){0, -ONE, 0});
 	track_render(&track, &camera);
 	ship_render(&ship, &camera);
-	// object_list_render(track02_scene, &camera);
 
 	joypad_end_frame();
 }

@@ -283,7 +283,7 @@ void track_render(const Track *track, Camera *camera)
 	Track_Section *section = track->sections;
 	do {
 		VECTOR diff = vector_subtract(section->center, camera->position);
-		long distance = vector_length(vector_clamp_16_bit(diff));
+		long distance = vector_length_fp12(vector_clamp_16_bit(diff));
 		if (distance <= 1350000) {
 			long subdivision_depth = 0;
 			if (distance < 600000) subdivision_depth = 1;

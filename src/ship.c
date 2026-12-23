@@ -38,11 +38,17 @@ void ship_update(Ship *ship)
 	}
 	get_rotation_basis(&ship->right, &ship->up, &ship->forward, ship->rotation);
 
+	short speed = vector_length(ship->velocity);
+	VECTOR new_velocity = vector_scale_fp12(ship->forward, speed);
+	ship->acceleration = vector_subtract(new_velocity, ship->velocity);
+
 	VECTOR thrust = vector_scale_fp12(ship->forward, ship->thrust_magnitude);
 	VECTOR forces = {};
 	forces = vector_add(forces, thrust);
 
-	ship->acceleration = vector_div_scalar(forces, ship->mass);
+	VECTOR new_acceleration = vector_div_scalar(forces, ship->mass);
+
+	ship->acceleration = vector_add(ship->acceleration, new_acceleration);
 	ship->velocity = vector_add(ship->velocity, ship->acceleration);
 	ship->object->position = vector_add(ship->object->position, ship->velocity);
 }
@@ -85,7 +91,7 @@ void ship_render(const Ship *ship, Camera *camera)
 		poly_axis_right = (POLY_F3*)g_next_primitive_ptr;
 		SetPolyF3(poly_axis_right);
 		setRGB0(poly_axis_right, 0, 0, 0);
-		SVECTOR v0 = svector_from_vector(vector_shr_scalar(ship->right, 4));
+		SVECTOR v0 = svector_from_vector(vector_shr(ship->right, 4));
 		long otz = RotTransPers3(&v0, &v0, &v0, (long*)&poly_axis_right->x0, (long*)&poly_axis_right->x1, (long*)&poly_axis_right->x2, NULL, NULL);
 		addPrim(&g_ordering_table[g_current_buffer_index][otz], poly_axis_right);
 		g_next_primitive_ptr += sizeof(*poly_axis_right);
@@ -96,7 +102,7 @@ void ship_render(const Ship *ship, Camera *camera)
 		poly_axis_up = (POLY_F3*)g_next_primitive_ptr;
 		SetPolyF3(poly_axis_up);
 		setRGB0(poly_axis_up, 0, 0, 0);
-		SVECTOR v0 = svector_from_vector(vector_shr_scalar(vector_negate(ship->up), 4));
+		SVECTOR v0 = svector_from_vector(vector_shr(vector_negate(ship->up), 4));
 		long otz = RotTransPers3(&v0, &v0, &v0, (long*)&poly_axis_up->x0, (long*)&poly_axis_up->x1, (long*)&poly_axis_up->x2, NULL, NULL);
 		addPrim(&g_ordering_table[g_current_buffer_index][otz], poly_axis_up);
 		g_next_primitive_ptr += sizeof(*poly_axis_up);
@@ -107,7 +113,7 @@ void ship_render(const Ship *ship, Camera *camera)
 		poly_axis_forward = (POLY_F3*)g_next_primitive_ptr;
 		SetPolyF3(poly_axis_forward);
 		setRGB0(poly_axis_forward, 0, 0, 0);
-		SVECTOR v0 = svector_from_vector(vector_shr_scalar(ship->forward, 3));
+		SVECTOR v0 = svector_from_vector(vector_shr(ship->forward, 3));
 		long otz = RotTransPers3(&v0, &v0, &v0, (long*)&poly_axis_forward->x0, (long*)&poly_axis_forward->x1, (long*)&poly_axis_forward->x2, NULL, NULL);
 		addPrim(&g_ordering_table[g_current_buffer_index][otz], poly_axis_forward);
 		g_next_primitive_ptr += sizeof(*poly_axis_forward);
