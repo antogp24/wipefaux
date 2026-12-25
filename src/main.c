@@ -36,7 +36,7 @@ void game_setup(void)
 	track_load_from_dir(&track, "\\TRACK02");
 
 	ship_init(&ship, object_list_find_by_index(&ship_objects, 2), &track, (VECTOR){32599, -347, -45310});
-	camera.position = vector_subtract(ship.object->position, (VECTOR){0, 200, 1000});
+	camera.position = vector_sub(ship.object->position, ((VECTOR){0, 200, 1000}));
 }
 
 void game_update(void)
@@ -44,13 +44,15 @@ void game_update(void)
 	ClearOTagR(g_ordering_table[g_current_buffer_index], ORDERING_TABLE_LENGTH);
 	joypad_begin_frame();
 
+	VECTOR up = {0, -ONE, 0};
+
 	ship_update(&ship);
 	camera.position = ship.object->position;
-	camera.position = vector_add(camera.position, vector_shr(vector_negate(ship.forward), 2));
-	camera.position = vector_add(camera.position, vector_shr(vector_negate(ship.up), 3));
+	vector_sub_eq(camera.position, vector_shr(ship.forward, 2));
+	vector_add_eq(camera.position, vector_shr(up, 3));
 
-	camera_look_at(&camera, camera.position, ship.object->position, (VECTOR){0, -ONE, 0});
-	track_render(&track, &camera);
+	camera_look_at(&camera, camera.position, ship.object->position, up);
+	track_render(&track, ship.nearest_track_section, &camera);
 	ship_render(&ship, &camera);
 
 	joypad_end_frame();

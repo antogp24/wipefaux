@@ -71,6 +71,6 @@ bool track_load_textures(Track *track, const char *cmp_filename, const char *ttf
 bool track_load_vertices(Track *track, const char *trv_filename);
 bool track_load_faces(Track *track, const char *trf_filename);
 bool track_load_sections(Track *track, const char *trs_filename);
-void track_render(const Track *track, Camera *camera);
+void track_render(const Track *restrict track, Track_Section *restrict section_closest_to_ship, Camera *restrict camera);
 
 #endif // _TRACK_H

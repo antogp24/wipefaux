@@ -4,7 +4,7 @@
 
 void camera_look_at(Camera *restrict camera, VECTOR eye, VECTOR target, VECTOR up)
 {
-	const VECTOR zforward = vector_subtract(target, eye);
+	const VECTOR zforward = vector_sub(target, eye);
 	const VECTOR z = vector_normalized(zforward);
 
 	const VECTOR xright = vector_cross(z, up);

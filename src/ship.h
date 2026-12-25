@@ -7,15 +7,16 @@
 
 typedef struct Ship {
 	Object *object;
+	Track_Section *nearest_track_section;
 	VECTOR acceleration;
 	VECTOR velocity;
 	VECTOR drag;
 	VECTOR right, up, forward;
-	Rotation rotation;
-	Rotation velocity_rotation;
-	Rotation acceleration_rotation;
+	Rotation_i16 rotation;
+	Rotation_i16 rotational_velocity;
+	Rotation_i16 rotational_acceleration;
 	short mass;
-	short thrust_magnitude;
+	long thrust_magnitude;
 } Ship;
 
 void ship_init(Ship *ship, Object *object, Track *track, VECTOR start_position);

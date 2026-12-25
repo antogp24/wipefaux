@@ -21,14 +21,18 @@
 
 #define fp12_mul(a, b) (((a) * (b)) >> 12)
 #define fp12_mul_3(a, b, c) (((((a) * (b)) >> 12) * (c)) >> 12)
+#define fp12_pow2(a) (((a) * (a)) >> 12)
 
-typedef struct Rotation {
+#define clamped_increment(dest, increment, max) ((dest) = MIN((dest) + (increment), (max)))
+#define clamped_decrement(dest, decrement, min) ((dest) = MAX((dest) - (decrement), (min)))
+
+typedef struct Rotation_i16 {
 	short yaw;
 	short pitch;
 	short roll;
-} Rotation;
+} Rotation_i16;
 
-static inline void get_rotation_basis(VECTOR *restrict right, VECTOR *restrict up, VECTOR *restrict forward, Rotation rotation)
+static inline void get_rotation_basis(VECTOR *restrict right, VECTOR *restrict up, VECTOR *restrict forward, Rotation_i16 rotation)
 {
 	short cosx = psyq_rcos(rotation.pitch);
 	short sinx = psyq_rsin(rotation.pitch);
@@ -71,96 +75,137 @@ static inline long clamp_16_bit(long value)
 	return value;
 }
 
-static inline VECTOR vector_negate(VECTOR v)
-{
-	const VECTOR result = {
-		.vx = -v.vx,
-		.vy = -v.vy,
-		.vz = -v.vz,
-	};
-	return result;
-}
+#define vector_negate(v) ({\
+	__auto_type vector = (v);\
+	(typeof(vector)) {\
+		.vx = -vector.vx,\
+		.vy = -vector.vy,\
+		.vz = -vector.vz,\
+	};\
+})
 
-static inline VECTOR vector_scale(VECTOR v, long scalar)
-{
-	const VECTOR result = {
-		.vx = v.vx * scalar,
-		.vy = v.vy * scalar,
-		.vz = v.vz * scalar,
-	};
-	return result;
-}
+#define vector_scale(v, scalar) ({\
+	__auto_type vector = (v);\
+	__auto_type s = (scalar);\
+	(typeof(vector)) {\
+		.vx = vector.vx * s,\
+		.vy = vector.vy * s,\
+		.vz = vector.vz * s,\
+	};\
+})
 
-static inline VECTOR vector_scale_fp12(VECTOR v, long scalar)
-{
-	const VECTOR result = {
-		.vx = fp12_mul(v.vx, scalar),
-		.vy = fp12_mul(v.vy, scalar),
-		.vz = fp12_mul(v.vz, scalar),
-	};
-	return result;
-}
+#define vector_scale_fp12(v, scalar) ({\
+	__auto_type vector = (v);\
+	__auto_type s = (scalar);\
+	(typeof(vector)) {\
+		.vx = fp12_mul(vector.vx, s),\
+		.vy = fp12_mul(vector.vy, s),\
+		.vz = fp12_mul(vector.vz, s),\
+	};\
+})
 
-static inline VECTOR vector_div_scalar(VECTOR v, long scalar)
-{
-	const VECTOR result = {
-		.vx = v.vx / scalar,
-		.vy = v.vy / scalar,
-		.vz = v.vz / scalar,
-	};
-	return result;
-}
+#define vector_div_scalar(v, scalar) ({\
+	__auto_type vector = (v);\
+	__auto_type s = (scalar);\
+	(typeof(vector)) {\
+		.vx = vector.vx / s,\
+		.vy = vector.vy / s,\
+		.vz = vector.vz / s,\
+	};\
+})
 
-static inline VECTOR vector_shr(VECTOR v, long shr)
-{
-	const VECTOR result = {
-		.vx = v.vx >> shr,
-		.vy = v.vy >> shr,
-		.vz = v.vz >> shr,
-	};
-	return result;
-}
+#define vector_shr(v, shr) ({\
+	__auto_type vector = (v);\
+	__auto_type s = (shr);\
+	(typeof(vector)) {\
+		.vx = vector.vx >> s,\
+		.vy = vector.vy >> s,\
+		.vz = vector.vz >> s,\
+	};\
+})
 
-static inline VECTOR vector_add(VECTOR a, VECTOR b)
-{
-	const VECTOR result = {
-		.vx = a.vx + b.vx,
-		.vy = a.vy + b.vy,
-		.vz = a.vz + b.vz,
-	};
-	return result;
-}
+#define vector_add(v1, v2) ({\
+	__auto_type a = (v1);\
+	__auto_type b = (v2);\
+	(typeof(v1)) {\
+		.vx = a.vx + b.vx,\
+		.vy = a.vy + b.vy,\
+		.vz = a.vz + b.vz,\
+	};\
+})
 
-static inline VECTOR vector_subtract(VECTOR a, VECTOR b)
-{
-	const VECTOR result = {
-		.vx = a.vx - b.vx,
-		.vy = a.vy - b.vy,
-		.vz = a.vz - b.vz,
-	};
-	return result;
-}
+#define vector_add_eq(dest, src) ({\
+	__auto_type source = (src);\
+	(dest).vx += source.vx;\
+	(dest).vy += source.vy;\
+	(dest).vz += source.vz;\
+})
+
+#define vector_sub(v1, v2) ({\
+	__auto_type a = (v1);\
+	__auto_type b = (v2);\
+	(typeof(v1)) {\
+		.vx = a.vx - b.vx,\
+		.vy = a.vy - b.vy,\
+		.vz = a.vz - b.vz,\
+	};\
+})
+
+#define vector_sub_eq(dest, src) ({\
+	__auto_type source = (src);\
+	(dest).vx -= source.vx;\
+	(dest).vy -= source.vy;\
+	(dest).vz -= source.vz;\
+})
+
+#define vector_pow2(v) ({\
+	__auto_type vector = (v);\
+	(typeof(vector)) {\
+		.vx = POW2(vector.vx),\
+		.vy = POW2(vector.vy),\
+		.vz = POW2(vector.vz),\
+	};\
+})
+
+#define vector_pow2_fp12(v) ({\
+	__auto_type vector = (v);\
+	(typeof(vector)) {\
+		.vx = fp12_pow2(vector.vx),\
+		.vy = fp12_pow2(vector.vy),\
+		.vz = fp12_pow2(vector.vz),\
+	};\
+})
+
+#define vector_length_squared(v) ({\
+	__auto_type vector = (v);\
+	POW2(vector.vx) + POW2(vector.vy) + POW2(vector.vz);\
+})
+
+#define vector_length(v) ({\
+	long lsq = vector_length_squared(v);\
+	SquareRoot0(lsq);\
+})
+
+#define vector_length_fp12(v) ({\
+	long lsq = vector_length_squared(v);\
+	SquareRoot12(lsq);\
+})
+
+#define vector_get_midpoint(v1, v2) ({\
+	__auto_type a = (v1);\
+	__auto_type b = (v2);\
+	(typeof(v1)) {\
+		.vx = (a.vx + b.vx) >> 1,\
+		.vy = (a.vy + b.vy) >> 1,\
+		.vz = (a.vz + b.vz) >> 1,\
+	};\
+})
 
 static inline VECTOR vector_cross(VECTOR a, VECTOR b)
 {
 	VECTOR result;
 	OuterProduct12(&a, &b, &result);
 	return result;
-}
-
-static inline long vector_length_squared(VECTOR v)
-{
-	return POW2(v.vx) + POW2(v.vy) + POW2(v.vz);
-}
-
-static inline long vector_length(VECTOR v)
-{
-	return SquareRoot0(POW2(v.vx) + POW2(v.vy) + POW2(v.vz));
-}
-
-static inline long vector_length_fp12(VECTOR v)
-{
-	return SquareRoot12(POW2(v.vx) + POW2(v.vy) + POW2(v.vz));
 }
 
 static inline VECTOR vector_normalized(VECTOR v)
@@ -177,12 +222,8 @@ static inline VECTOR vector_clamp_16_bit(VECTOR v)
 
 static inline SVECTOR svector_from_vector(VECTOR v)
 {
+	ASSERT(v.vx == clamp_16_bit(v.vx) && v.vy == clamp_16_bit(v.vy) && v.vz == clamp_16_bit(v.vz));
 	return (SVECTOR){ .vx = v.vx, .vy = v.vy, .vz = v.vz };
-}
-
-static inline SVECTOR svector_get_midpoint(SVECTOR a, SVECTOR b)
-{
-	return (SVECTOR){ .vx = (a.vx + b.vx) >> 1, .vy = (a.vy + b.vy) >> 1, .vz = (a.vz + b.vz) >> 1 };
 }
 
 #endif // #ifndef _LINEAR_ALGEBRA_H

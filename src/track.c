@@ -183,48 +183,44 @@ static void track_draw_face_recursive(
 			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly);
 			g_next_primitive_ptr += sizeof(*poly);
 	#if 0
-			LINE_F2 *wireframe_lines[4];
+			LINE_F2 *line;
 			CVECTOR wireframe_color = { .r = 255, .g = 255, .b = 0 };
 			// v0---v1
 			// |     |
 			// |     |
 			// v2---v3
 
-			wireframe_lines[0] = (LINE_F2*)g_next_primitive_ptr;
-			setLineF2(wireframe_lines[0]);
-			setXY2(wireframe_lines[0], poly->x0, poly->y0, poly->x1, poly->y1);
-			poly_set_rgb_0(wireframe_lines[0], wireframe_color);
-			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[0]);
-			g_next_primitive_ptr += sizeof(**wireframe_lines);
+			line = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(line);
+			setXY2(line, poly->x0, poly->y0, poly->x1, poly->y1);
+			poly_set_rgb_0(line, wireframe_color);
+			DrawPrim(line);
 
-			wireframe_lines[1] = (LINE_F2*)g_next_primitive_ptr;
-			setLineF2(wireframe_lines[1]);
-			setXY2(wireframe_lines[1], poly->x1, poly->y1, poly->x3, poly->y3);
-			poly_set_rgb_0(wireframe_lines[1], wireframe_color);
-			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[1]);
-			g_next_primitive_ptr += sizeof(**wireframe_lines);
+			line = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(line);
+			setXY2(line, poly->x1, poly->y1, poly->x3, poly->y3);
+			poly_set_rgb_0(line, wireframe_color);
+			DrawPrim(line);
 
-			wireframe_lines[2] = (LINE_F2*)g_next_primitive_ptr;
-			setLineF2(wireframe_lines[2]);
-			setXY2(wireframe_lines[2], poly->x3, poly->y3, poly->x2, poly->y2);
-			poly_set_rgb_0(wireframe_lines[2], wireframe_color);
-			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[2]);
-			g_next_primitive_ptr += sizeof(**wireframe_lines);
+			line = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(line);
+			setXY2(line, poly->x3, poly->y3, poly->x2, poly->y2);
+			poly_set_rgb_0(line, wireframe_color);
+			DrawPrim(line);
 
-			wireframe_lines[3] = (LINE_F2*)g_next_primitive_ptr;
-			setLineF2(wireframe_lines[3]);
-			setXY2(wireframe_lines[3], poly->x2, poly->y2, poly->x0, poly->y0);
-			poly_set_rgb_0(wireframe_lines[3], wireframe_color);
-			addPrim(&g_ordering_table[g_current_buffer_index][otz], wireframe_lines[3]);
-			g_next_primitive_ptr += sizeof(**wireframe_lines);
+			line = (LINE_F2*)g_next_primitive_ptr;
+			setLineF2(line);
+			setXY2(line, poly->x2, poly->y2, poly->x0, poly->y0);
+			poly_set_rgb_0(line, wireframe_color);
+			DrawPrim(line);
 	#endif
 		}
 	} else {
-		SVECTOR vm01 = svector_get_midpoint(v[0], v[1]); //  v0---vm01---v1
-		SVECTOR vm02 = svector_get_midpoint(v[0], v[2]); //  |            |
-		SVECTOR vm03 = svector_get_midpoint(v[0], v[3]); // vm02  vm03   vm13
-		SVECTOR vm13 = svector_get_midpoint(v[1], v[3]); //  |            |
-		SVECTOR vm23 = svector_get_midpoint(v[2], v[3]); //  v2---vm23---v3
+		SVECTOR vm01 = vector_get_midpoint(v[0], v[1]); //  v0---vm01---v1
+		SVECTOR vm02 = vector_get_midpoint(v[0], v[2]); //  |            |
+		SVECTOR vm03 = vector_get_midpoint(v[0], v[3]); // vm02  vm03   vm13
+		SVECTOR vm13 = vector_get_midpoint(v[1], v[3]); //  |            |
+		SVECTOR vm23 = vector_get_midpoint(v[2], v[3]); //  v2---vm23---v3
 
 		SVECTOR subquad0[4] = { v[0], vm01, vm02, vm03 }; // top-left subquad.
 		SVECTOR subquad1[4] = { vm01, v[1], vm03, vm13 }; // top-right subquad.
@@ -269,27 +265,23 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 	for (u_long face_index = 0; face_index < section->face_count; face_index++) {
 		Track_Face *face = &track->faces[section->face_start + face_index];
 		SVECTOR v[4] = {
-			[0] = svector_from_vector(vector_subtract(track->vertices[face->indices[1]], camera->position)),
-			[1] = svector_from_vector(vector_subtract(track->vertices[face->indices[0]], camera->position)),
-			[2] = svector_from_vector(vector_subtract(track->vertices[face->indices[2]], camera->position)),
-			[3] = svector_from_vector(vector_subtract(track->vertices[face->indices[3]], camera->position)),
+			[0] = svector_from_vector(vector_clamp_16_bit(vector_sub(track->vertices[face->indices[1]], camera->position))),
+			[1] = svector_from_vector(vector_clamp_16_bit(vector_sub(track->vertices[face->indices[0]], camera->position))),
+			[2] = svector_from_vector(vector_clamp_16_bit(vector_sub(track->vertices[face->indices[2]], camera->position))),
+			[3] = svector_from_vector(vector_clamp_16_bit(vector_sub(track->vertices[face->indices[3]], camera->position))),
 		};
 		track_draw_face_recursive(face, v, face->uvs, 0, subdivision_depth);
 	}
 }
 
-void track_render(const Track *track, Camera *camera)
+void track_render(const Track *track, Track_Section *section_closest_to_ship, Camera *camera)
 {
-	Track_Section *section = track->sections;
-	do {
-		VECTOR diff = vector_subtract(section->center, camera->position);
-		long distance = vector_length_fp12(vector_clamp_16_bit(diff));
-		if (distance <= 1350000) {
-			long subdivision_depth = 0;
-			if (distance < 600000) subdivision_depth = 1;
-			if (distance < 200000) subdivision_depth = 2;
-			track_render_section(track, section, camera, subdivision_depth);
-		}
+	Track_Section *section = section_closest_to_ship;
+	for (long i = 0; i < 20; i++) {
+		long subdivision_depth = 0;
+		if (i < 4) subdivision_depth = 1;
+		if (i < 2) subdivision_depth = 2;
+		track_render_section(track, section, camera, subdivision_depth);
 		section = section->next;
-	} while (section != track->sections);
+	}
 }

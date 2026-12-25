@@ -148,7 +148,7 @@ void object_list_render(Object_List list, Camera *restrict camera)
 	const long threshold = 700000000;
 
 	for (Object *object = list.first; object != list.last; object = object->next) {
-		VECTOR diff = vector_subtract(object->position, camera->position);
+		VECTOR diff = vector_sub(object->position, camera->position);
 		long distance_squared = vector_length_squared(diff);
 		if (distance_squared <= threshold) {
 			object_render(object, camera);
