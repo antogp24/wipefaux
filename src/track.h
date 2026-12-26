@@ -45,6 +45,7 @@ struct Track_Section {
 	Track_Section *prev;
 	Track_Section *next;
 	VECTOR center;
+	VECTOR base_vertex;
 	SVECTOR normal;
 	short face_count;
 	short face_start;

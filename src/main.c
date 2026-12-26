@@ -35,7 +35,7 @@ void game_setup(void)
 
 	track_load_from_dir(&track, "\\TRACK02");
 
-	ship_init(&ship, object_list_find_by_index(&ship_objects, 2), &track, (VECTOR){32599, -347, -45310});
+	ship_init(&ship, object_list_find_by_index(&ship_objects, 3), &track, (VECTOR){32599, -347, -45310});
 	camera.position = vector_sub(ship.object->position, ((VECTOR){0, 200, 1000}));
 }
 

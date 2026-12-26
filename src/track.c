@@ -115,6 +115,8 @@ bool track_load_faces(Track *track, const char *trf_filename)
 
 bool track_load_sections(Track *track, const char *trs_filename)
 {
+	ASSERT(track->faces);
+
 	u_long file_byte_count;
 	u_char *file_bytes = (u_char*)read_entire_file(trs_filename, &file_byte_count);
 	if (!file_bytes) {
@@ -142,6 +144,17 @@ bool track_load_sections(Track *track, const char *trs_filename)
 		section->id = read_short_be(file_bytes, &byte_index);
 		section->id = section_index;
 		byte_index += 2; // Skipping idk.
+
+		// Setting the normal of the entire section to be the normal of any of its base faces.
+		// Also setting the base vertex, useful for finding the projected distance from the ship to the base of the section.
+		for (u_long face_index = 0; face_index < track->num_faces; face_index++) {
+			Track_Face *face = &track->faces[section->face_start + face_index];
+			if (face->flags & TRACK_FACE_FLAG_BASE) {
+				section->normal = face->normal;
+				section->base_vertex = track->vertices[face->indices[0]];
+				break;
+			}
+		}
 	}
 
 	free3(file_bytes);
@@ -182,7 +195,7 @@ static void track_draw_face_recursive(
 			poly_set_uv4_i8(poly, uv);
 			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly);
 			g_next_primitive_ptr += sizeof(*poly);
-	#if 0
+#if !defined(NDEBUG) && CONFIG_SHOW_TRACK_SUBDIVISION_FACES_WIREFRAME
 			LINE_F2 *line;
 			CVECTOR wireframe_color = { .r = 255, .g = 255, .b = 0 };
 			// v0---v1
@@ -213,7 +226,7 @@ static void track_draw_face_recursive(
 			setXY2(line, poly->x2, poly->y2, poly->x0, poly->y0);
 			poly_set_rgb_0(line, wireframe_color);
 			DrawPrim(line);
-	#endif
+#endif
 		}
 	} else {
 		SVECTOR vm01 = vector_get_midpoint(v[0], v[1]); //  v0---vm01---v1
@@ -272,16 +285,64 @@ static void track_render_section(const Track *track, const Track_Section *sectio
 		};
 		track_draw_face_recursive(face, v, face->uvs, 0, subdivision_depth);
 	}
+
+#if !defined(NDEBUG) && CONFIG_SHOW_TRACK_SECTIONS_NORMAL_VECTOR
+	/* Drawing the section normal vector */ {
+		SVECTOR center = svector_from_vector(vector_clamp_16_bit(vector_sub(section->center, camera->position)));
+
+		POLY_F3 *poly_normal_start;
+		{
+			SVECTOR v0 = center;
+			poly_normal_start = (POLY_F3*)g_next_primitive_ptr;
+			SetPolyF3(poly_normal_start);
+			setRGB0(poly_normal_start, 0, 0, 0);
+			long otz = RotTransPers3(&v0, &v0, &v0, (long*)&poly_normal_start->x0, (long*)&poly_normal_start->x1, (long*)&poly_normal_start->x2, NULL, NULL);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly_normal_start);
+			g_next_primitive_ptr += sizeof(*poly_normal_start);
+		}
+
+		POLY_F3 *poly_normal_end;
+		{
+			poly_normal_end = (POLY_F3*)g_next_primitive_ptr;
+			SetPolyF3(poly_normal_end);
+			setRGB0(poly_normal_end, 0, 0, 0);
+			SVECTOR v0 = vector_add(center, vector_shr(section->normal, 3));
+			long otz = RotTransPers3(&v0, &v0, &v0, (long*)&poly_normal_end->x0, (long*)&poly_normal_end->x1, (long*)&poly_normal_end->x2, NULL, NULL);
+			addPrim(&g_ordering_table[g_current_buffer_index][otz], poly_normal_end);
+			g_next_primitive_ptr += sizeof(*poly_normal_end);
+		}
+
+		LINE_F2 *line = (LINE_F2*)g_next_primitive_ptr;
+		setLineF2(line);
+		setXY2(line, poly_normal_start->x0, poly_normal_start->y0, poly_normal_end->x0, poly_normal_end->y0);
+		setRGB0(line, 0, 255, 255);
+		DrawPrim(line);
+	}
+#endif
 }
 
 void track_render(const Track *track, Track_Section *section_closest_to_ship, Camera *camera)
 {
-	Track_Section *section = section_closest_to_ship;
+	Track_Section *section;
+
+	// Drawing sections ahead of the ship.
+	section = section_closest_to_ship;
 	for (long i = 0; i < 20; i++) {
 		long subdivision_depth = 0;
 		if (i < 4) subdivision_depth = 1;
 		if (i < 2) subdivision_depth = 2;
 		track_render_section(track, section, camera, subdivision_depth);
 		section = section->next;
+	}
+
+	// Drawing sections behind the ship.
+	// It starts with the section behind the ship, because that one was already rendered in the previous loop.
+	section = section_closest_to_ship->prev;
+	for (long i = 0; i < 2; i++) {
+		long subdivision_depth = 0;
+		if (i < 4) subdivision_depth = 1;
+		if (i < 2) subdivision_depth = 2;
+		track_render_section(track, section, camera, subdivision_depth);
+		section = section->prev;
 	}
 }

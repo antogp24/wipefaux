@@ -1,6 +1,8 @@
 #ifndef _COMMON_H
 #define _COMMON_H
 
+#include "config.h"
+
 #include <sys/types.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -25,10 +27,10 @@
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
 #define BIT(n) (1 << (n))
-#define POW2(value) ((value) * (value))
+#define POW2(value) ({ __auto_type x = (value); x * x; })
 #define SWAP(a, b) do { typeof(a) temp = b; b = a; a = temp; } while(0)
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ({ __auto_type x = (a); __auto_type y = (b); x > y ? x : y; })
+#define MIN(a, b) ({ __auto_type x = (a); __auto_type y = (b); x < y ? x : y; })
 
 #define Slice(T) struct { T *items; u_long count; }
 #define Slice_with_name(T, name) struct name { T *items; u_long count; }

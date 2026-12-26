@@ -201,6 +201,18 @@ static inline long clamp_16_bit(long value)
 	};\
 })
 
+#define vector_dot(v1, v2) ({\
+	__auto_type a = (v1);\
+	__auto_type b = (v2);\
+	(a.vx * b.vx) + (a.vy * b.vy) + (a.vz * b.vz);\
+})
+
+#define vector_dot_fp12(v1, v2) ({\
+	__auto_type a = (v1);\
+	__auto_type b = (v2);\
+	fp12_mul(a.vx, b.vx) + fp12_mul(a.vy, b.vy) + fp12_mul(a.vz, b.vz);\
+})
+
 static inline VECTOR vector_cross(VECTOR a, VECTOR b)
 {
 	VECTOR result;
@@ -224,6 +236,11 @@ static inline SVECTOR svector_from_vector(VECTOR v)
 {
 	ASSERT(v.vx == clamp_16_bit(v.vx) && v.vy == clamp_16_bit(v.vy) && v.vz == clamp_16_bit(v.vz));
 	return (SVECTOR){ .vx = v.vx, .vy = v.vy, .vz = v.vz };
+}
+
+static inline VECTOR vector_from_svector(SVECTOR v)
+{
+	return (VECTOR){ .vx = v.vx, .vy = v.vy, .vz = v.vz };
 }
 
 #endif // #ifndef _LINEAR_ALGEBRA_H

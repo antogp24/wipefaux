@@ -95,9 +95,18 @@ void ship_update(Ship *ship)
 	VECTOR new_velocity = vector_scale_fp12(ship->forward, speed);
 	ship->acceleration = vector_sub(new_velocity, ship->velocity);
 
+	VECTOR section_normal = vector_from_svector(ship->nearest_track_section->normal);
+	VECTOR base_to_ship = vector_sub(ship->object->position, ship->nearest_track_section->base_vertex);
+	long height = MAX(vector_dot_fp12(section_normal, base_to_ship), 50);
+
+	VECTOR attraction_force_down = vector_scale(vector_negate(section_normal), 100);
+	VECTOR attraction_force_up = vector_div_scalar(vector_scale(section_normal, 30000), height);
+
 	VECTOR thrust = vector_scale_fp12(ship->forward, ship->thrust_magnitude);
 	VECTOR forces = {};
 	vector_add_eq(forces, thrust);
+	vector_add_eq(forces, attraction_force_down);
+	vector_add_eq(forces, attraction_force_up);
 
 	VECTOR new_acceleration = vector_div_scalar(forces, ship->mass);
 
@@ -137,7 +146,7 @@ void ship_render(const Ship *ship, Camera *camera)
 		primitive_render(&ship->object->primitives[i], ship->object->vertices);
 	}
 
-#if 1
+#if !defined(NDEBUG) && CONFIG_SHOW_SHIP_XYZ_AXIS
 	/* Drawing the XYZ axis */ {
 		SVECTOR rotation = {};
 		MATRIX world_matrix;
